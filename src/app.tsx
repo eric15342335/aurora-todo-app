@@ -226,7 +226,7 @@ function AnimatedTodoItem({ todo, onToggle, onDelete, disabled }: AnimatedTodoIt
       ? [{ opacity: 1 }, { opacity: 0 }]
       : [
           { opacity: 1, transform: 'translateX(0) scale(1)' },
-          { opacity: 0, transform: 'translateX(12px) scale(0.985)' },
+          { opacity: 0, transform: 'scale(0.985)' },
         ];
     const duration = reducedMotion ? 80 : 160;
     const animation = item.animate(keyframes, {

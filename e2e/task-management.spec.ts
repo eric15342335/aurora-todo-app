@@ -133,19 +133,52 @@ test('updates completion, progress, filters, and persisted state', async ({ page
   await expect(page.getByRole('checkbox', { name: 'Complete Plan your next task' })).toBeChecked();
 });
 
+async function observeDocumentOverflow(page: Page, todoId: string) {
+  return page.evaluate(
+    ({ id }) =>
+      new Promise<{ horizontalIncrease: number; verticalIncrease: number }>((resolve) => {
+        const root = document.documentElement;
+        const baselineX = Math.max(0, root.scrollWidth - root.clientWidth);
+        const baselineY = Math.max(0, root.scrollHeight - root.clientHeight);
+        let maximumX = baselineX;
+        let maximumY = baselineY;
+        const startedAt = performance.now();
+
+        const sample = () => {
+          maximumX = Math.max(maximumX, root.scrollWidth - root.clientWidth);
+          maximumY = Math.max(maximumY, root.scrollHeight - root.clientHeight);
+          const item = document.querySelector(`[data-todo-motion-id="${id}"]`);
+          if (!item || performance.now() - startedAt > 1000) {
+            resolve({
+              horizontalIncrease: maximumX - baselineX,
+              verticalIncrease: maximumY - baselineY,
+            });
+            return;
+          }
+          requestAnimationFrame(sample);
+        };
+
+        requestAnimationFrame(sample);
+      }),
+    { id: todoId },
+  );
+}
+
 test('animates a deleted task, closes the gap, and keeps it deleted after reload', async ({ page }) => {
   const remainingCard = taskCard(page, 'Try search and filters');
   const remainingStart = await remainingCard.boundingBox();
   if (!remainingStart) throw new Error('Could not measure the remaining task before deletion');
 
   const deletionFrame = observeDeletion(page, 'welcome');
+  const overflowMeasurement = observeDocumentOverflow(page, 'welcome');
   await page.getByRole('button', { name: 'Delete Plan your next task' }).click();
-  const exitFrame = await deletionFrame;
+  const [exitFrame, overflow] = await Promise.all([deletionFrame, overflowMeasurement]);
   const moved = exitFrame.transform !== 'none' && exitFrame.transform !== 'matrix(1, 0, 0, 1, 0, 0)';
 
   expect(exitFrame.state).toBe('exiting');
   expect(exitFrame.motion).toBe('dismiss');
   expect(exitFrame.opacity < 0.999 || moved).toBe(true);
+  expect(overflow).toEqual({ horizontalIncrease: 0, verticalIncrease: 0 });
   await expect(taskCard(page, 'Plan your next task')).toHaveCount(0);
   await expect
     .poll(async () => {
