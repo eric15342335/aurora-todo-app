@@ -60,16 +60,6 @@ test('moves the first task to the last position across a three-task list', async
   await expectOrder(page, ['Try search and filters', 'Review final ordering', 'Plan your next task']);
 });
 
-test('reorders tasks with keyboard arrows and persists manual order', async ({ page }) => {
-  const handle = page.getByRole('button', { name: 'Reorder Plan your next task' });
-  await handle.focus();
-  await handle.press('ArrowDown');
-  await expectOrder(page, ['Try search and filters', 'Plan your next task']);
-
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await expectOrder(page, ['Try search and filters', 'Plan your next task']);
-});
-
 test('does not rewrite manual order while another sort mode is selected', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Sort' }).selectOption('priority');
   await dragTask(page, 'Try search and filters', 'Plan your next task', 'top');

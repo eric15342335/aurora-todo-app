@@ -23,16 +23,16 @@ async function dispatchTouch(
   });
 }
 
-async function dispatchTouchPath(client: CDPSession, points: readonly Point[], index = 0): Promise<void> {
+async function dispatchTouchPath(client: CDPSession, points: Point[], index = 0): Promise<void> {
   const point = points[index];
   if (!point) return;
   await dispatchTouch(client, 'touchMove', point);
-  return dispatchTouchPath(client, points, index + 1);
+  await dispatchTouchPath(client, points, index + 1);
 }
 
 test.beforeEach(async ({ page }) => openApp(page));
 
-test('keeps the drag overlay aligned with mobile touch, avoids long tasks, and persists the drop', async ({
+test('keeps the dragged task grab point aligned with a mobile touch and persists the drop', async ({
   page,
   context,
 }) => {
@@ -40,7 +40,6 @@ test('keeps the drag overlay aligned with mobile touch, avoids long tasks, and p
   const source = page.getByRole('button', { name: `Reorder ${sourceTitle}` });
   const card = page.getByRole('article', { name: sourceTitle, exact: true });
   const target = page.getByRole('article', { name: 'Plan your next task', exact: true });
-  const overlay = page.locator('.drag-preview');
   const sourceBox = requireBox(await source.boundingBox(), 'mobile drag handle');
   const cardBox = requireBox(await card.boundingBox(), 'mobile dragged task');
   const targetBox = requireBox(await target.boundingBox(), 'mobile drop target');
@@ -48,31 +47,35 @@ test('keeps the drag overlay aligned with mobile touch, avoids long tasks, and p
   const end: Point = { x: start.x + 120, y: targetBox.y + targetBox.height / 3 };
   const grabOffset = { x: start.x - cardBox.x, y: start.y - cardBox.y };
   const client = await context.newCDPSession(page);
-
   await page.evaluate(() => {
     const durations: number[] = [];
-    Reflect.set(globalThis, '__auroraDragLongTasks', durations);
-    new PerformanceObserver((list) => {
+    const observer = new PerformanceObserver((list) => {
       durations.push(...list.getEntries().map(({ duration }) => duration));
-    }).observe({ type: 'longtask', buffered: false });
+    });
+    observer.observe({ type: 'longtask' });
+    Reflect.set(globalThis, '__auroraDragLongTasks', durations);
   });
 
   await dispatchTouch(client, 'touchStart', start);
-  await dispatchTouch(client, 'touchMove', { x: start.x + 10, y: start.y - 8 });
-  await expect(overlay).toBeVisible();
+  const activationPoint = { x: start.x + 10, y: start.y - 8 };
+  await dispatchTouch(client, 'touchMove', activationPoint);
+  await expect(card).toHaveClass(/dragging/);
 
-  const touchPath = Array.from({ length: 12 }, (_, index) => {
-    const progress = (index + 1) / 12;
+  const preview = page.locator('.drag-preview');
+  await expect(preview).toBeVisible();
+  requireBox(await preview.boundingBox(), 'mobile drag preview');
+  const path = Array.from({ length: 24 }, (_, index) => {
+    const progress = (index + 1) / 24;
     return {
-      x: start.x + (end.x - start.x) * progress,
-      y: start.y + (end.y - start.y) * progress,
+      x: activationPoint.x + (end.x - activationPoint.x) * progress,
+      y: activationPoint.y + (end.y - activationPoint.y) * progress,
     };
   });
-  await dispatchTouchPath(client, touchPath);
+  await dispatchTouchPath(client, path);
 
   await expect
     .poll(() =>
-      overlay.evaluate(
+      preview.evaluate(
         (element, { offset, touch }) => {
           const rect = element.getBoundingClientRect();
           return Math.max(Math.abs(rect.x + offset.x - touch.x), Math.abs(rect.y + offset.y - touch.y));
@@ -80,13 +83,14 @@ test('keeps the drag overlay aligned with mobile touch, avoids long tasks, and p
         { offset: grabOffset, touch: end },
       ),
     )
-    .toBeLessThanOrEqual(3);
+    .toBeLessThanOrEqual(2);
 
-  const longestTask = await page.evaluate(() => {
-    const durations = Reflect.get(globalThis, '__auroraDragLongTasks') as number[];
-    return Math.max(0, ...durations);
+  const maximumLongTask = await page.evaluate(() => {
+    const durations: unknown = Reflect.get(globalThis, '__auroraDragLongTasks');
+    if (!Array.isArray(durations)) return 0;
+    return Math.max(0, ...durations.filter((duration): duration is number => typeof duration === 'number'));
   });
-  expect(longestTask).toBeLessThan(100);
+  expect(maximumLongTask).toBeLessThan(100);
 
   await dispatchTouch(client, 'touchEnd', end);
   await expect(page.getByRole('article').first()).toHaveAccessibleName(sourceTitle);

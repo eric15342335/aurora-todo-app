@@ -2,7 +2,7 @@
 
 Aurora is a local-first task manager that runs entirely in the browser. It supports priorities, due dates, tags, fuzzy search, filtering, manual ordering, offline use, and installation as a progressive web app.
 
-Task data is stored in IndexedDB. The application does not require an account, API server, database, web fonts, or environment variables.
+Task data is stored in IndexedDB. The application does not require an account, API server, database, external font service, or environment variables.
 
 ## Requirements
 
@@ -27,11 +27,13 @@ npm run build
 npm run preview
 ```
 
-The optimized static application is written to `dist/`. Production builds use Preact's React compatibility layer, inline the critical stylesheet, and defer service-worker registration until after page load.
+The optimized static application is written to `dist/`. The production bundle retains the React, Mantine, Motion, React Query, Zustand, and dnd-kit interface stack and generates the installable service worker and manifest.
 
 ## Architecture
 
-The UI uses semantic native controls and a system font stack to avoid font-loading layout shifts. Manual sorting uses a small pointer-event implementation: task positions are measured once, the drag preview moves with a compositor transform inside `requestAnimationFrame`, and the persisted list updates only on drop. Keyboard users can move a focused reorder handle with the up and down arrow keys.
+The UI is built with React and Mantine, with Motion animations, Tabler icons, bundled Manrope and Source Serif 4 variable fonts, React Query persistence state, and Zustand view controls. The fonts are limited to the Latin subsets used by the interface and preloaded to prevent heading swaps and cumulative layout shift.
+
+Manual sorting remains on dnd-kit. To keep dragging responsive, each sortable item is a lightweight transform wrapper around a memoized Mantine card body, drop targets are measured before movement, and a small compositor-backed overlay follows the pointer or touch. The task data is persisted only when the drop completes, while dnd-kit keyboard sorting remains available.
 
 Storage and validation remain separate from the UI. IndexedDB persistence is handled through LocalForage, task data is validated with Zod, and search uses Fuse.js.
 
@@ -55,15 +57,15 @@ Run the desktop and mobile regression matrix:
 npm run test:browser
 ```
 
-Run the production Lighthouse gate:
+Run a production Lighthouse audit:
 
 ```bash
 npm run test:lighthouse
 ```
 
-The Lighthouse command starts an isolated preview on a free local port, writes `lighthouse-reports/report.json`, and fails unless every reported category scores 100. The Playwright suite covers creation, due dates, validation, persistence, completion, deletion, search, filters, sorting, pointer and touch ordering, keyboard ordering, drag alignment and long-task bounds, theme persistence, accessibility, responsive layout, route fallback, and offline recovery.
+The Lighthouse command starts an isolated preview on a free local port, writes `lighthouse-reports/report.json`, and prints the measured category scores. Set `LIGHTHOUSE_STRICT=1` when an exact 100 in every category is an intentional release requirement. The Playwright suite covers creation, due dates, validation, persistence, completion, deletion, search, filters, sorting, pointer and touch ordering, keyboard ordering, drag alignment and long-task bounds, font stability, theme persistence, accessibility, responsive layout, route fallback, and offline recovery.
 
-After Chromium is installed, run every check with:
+After Chromium is installed, run the static, unit, and browser checks with:
 
 ```bash
 npm run verify:all

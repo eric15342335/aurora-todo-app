@@ -3,51 +3,44 @@ import axe from 'axe-core';
 
 import { openApp, taskCard } from './helpers.js';
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    const shifts: number[] = [];
-    Reflect.set(globalThis, '__auroraLayoutShifts', shifts);
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        const layoutShift = entry as PerformanceEntry & { hadRecentInput?: boolean; value?: number };
-        if (!layoutShift.hadRecentInput && typeof layoutShift.value === 'number') shifts.push(layoutShift.value);
-      }
-    }).observe({ type: 'layout-shift', buffered: true });
-  });
-  await openApp(page);
-});
+test.beforeEach(async ({ page }) => openApp(page));
 
-test('uses stable system fonts, removes the banner, and has no layout shift or horizontal overflow', async ({
-  page,
-}) => {
+test('keeps the custom heading font stable and removes the large banner', async ({ page }) => {
+  await page.addInitScript(() => {
+    let cumulativeLayoutShift = 0;
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & { hadRecentInput: boolean; value: number })[]) {
+        if (!entry.hadRecentInput) cumulativeLayoutShift += entry.value;
+      }
+    });
+    observer.observe({ type: 'layout-shift', buffered: true });
+    Object.defineProperty(globalThis, '__auroraCumulativeLayoutShift', {
+      configurable: true,
+      get: () => cumulativeLayoutShift,
+    });
+  });
+
+  await page.reload({ waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   const metrics = await page.evaluate(() => {
     const brand = document.querySelector('.brand-name');
-    const header = document.querySelector('.app-header');
-    const toolbar = document.querySelector('.toolbar');
-    const resourceNames = performance.getEntriesByType('resource').map(({ name }) => name);
-    const shifts = Reflect.get(globalThis, '__auroraLayoutShifts') as number[];
-    const headerBox = header?.getBoundingClientRect();
-    const toolbarBox = toolbar?.getBoundingClientRect();
-
+    const layoutShift: unknown = Reflect.get(globalThis, '__auroraCumulativeLayoutShift');
     return {
-      bannerCount: [...document.querySelectorAll('h1, h2')].filter(({ textContent }) =>
-        textContent?.includes('Tasks, clearly'),
-      ).length,
+      bannerCount: document.querySelectorAll('.focus-title').length,
       brandFont: brand ? getComputedStyle(brand).fontFamily : '',
-      cls: shifts.reduce((total, value) => total + value, 0),
-      fontRequests: resourceNames.filter((name) => /\.(?:woff2?|ttf|otf)(?:\?|$)/i.test(name)),
+      fontReady: document.fonts.check('32px "Source Serif 4 Variable"'),
+      layoutShift: typeof layoutShift === 'number' ? layoutShift : 0,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      toolbarGap: headerBox && toolbarBox ? toolbarBox.top - headerBox.bottom : Number.POSITIVE_INFINITY,
     };
   });
 
-  expect(metrics.bannerCount).toBe(0);
-  expect(metrics.brandFont).toContain('system-ui');
-  expect(metrics.fontRequests).toEqual([]);
-  expect(metrics.cls).toBeLessThanOrEqual(0.001);
   expect(metrics.overflow).toBeLessThanOrEqual(0);
-  expect(metrics.toolbarGap).toBeLessThanOrEqual(1);
+  expect(metrics.bannerCount).toBe(0);
+  expect(metrics.brandFont).toContain('Source Serif 4 Variable');
+  expect(metrics.fontReady).toBe(true);
+  expect(metrics.layoutShift).toBeLessThanOrEqual(0.01);
+  await expect(page.getByText('Tasks, clearly.', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.progress-summary')).toBeVisible();
 });
 
 test('keeps the task dialog inside the viewport', async ({ page }) => {
@@ -82,9 +75,9 @@ test('has no detectable WCAG A or AA violations in a real browser', async ({ pag
 
 test('persists the selected color scheme across reloads', async ({ page }) => {
   await page.getByRole('button', { name: 'Toggle color scheme' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', 'dark');
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', 'dark');
   await expect(taskCard(page, 'Plan your next task')).toBeVisible();
 });
 

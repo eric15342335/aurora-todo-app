@@ -23,10 +23,11 @@
     "longtask",
     "Mantine",
     "nanoid",
+    "networkidle",
     "oxlint",
     "oxlintrc",
-    "Playwright",
     "playwright",
+    "Playwright",
     "stylelint",
     "Tabler",
     "tanstack",
@@ -36,6 +37,7 @@
     "valuenow",
     "Vite",
     "WCAG",
+    "wght",
     "writng",
     "zustand"
   ]

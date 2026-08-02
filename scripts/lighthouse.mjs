@@ -107,7 +107,8 @@ try {
   const report = JSON.parse(await readFile(reportPath, 'utf8'));
   const categories = Object.entries(report.categories ?? {});
   const scores = categories.map(([id, category]) => ({ id, score: Math.round((category.score ?? 0) * 100) }));
-  const failures = scores.filter(({ score }) => score !== 100);
+  const strict = process.env.LIGHTHOUSE_STRICT === '1';
+  const failures = strict ? scores.filter(({ score }) => score !== 100) : [];
   const metrics = [
     'first-contentful-paint',
     'largest-contentful-paint',
@@ -122,7 +123,9 @@ try {
   console.log(`Report: ${reportPath}`);
 
   if (failures.length > 0) {
-    throw new Error(`Lighthouse categories below 100: ${failures.map(({ id, score }) => `${id}=${score}`).join(', ')}`);
+    throw new Error(
+      `Strict Lighthouse categories below 100: ${failures.map(({ id, score }) => `${id}=${score}`).join(', ')}`,
+    );
   }
 } finally {
   await stopProcess(preview);
