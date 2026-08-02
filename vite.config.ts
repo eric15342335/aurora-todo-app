@@ -1,0 +1,48 @@
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['favicon.svg'],
+      manifest: {
+        name: 'Aurora Todo',
+        short_name: 'Aurora',
+        description: 'A delightfully over-engineered local-first task manager.',
+        theme_color: '#7950f2',
+        background_color: '#f8f9fa',
+        display: 'standalone',
+        start_url: '/',
+        icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
+      },
+      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+    }),
+  ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules\/(react|react-dom|scheduler)/ },
+            { name: 'mantine', test: /node_modules\/@mantine/ },
+            { name: 'data', test: /node_modules\/(@tanstack|zustand|localforage|immer|zod)/ },
+            { name: 'interactions', test: /node_modules\/(@dnd-kit|motion|fuse.js)/ },
+          ],
+        },
+      },
+    },
+  },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json-summary'],
+      include: ['src/todos.ts'],
+      thresholds: { branches: 90, functions: 100, lines: 95, statements: 95 },
+    },
+  },
+});

@@ -1,0 +1,25 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "useGitignore": true,
+  "ignorePaths": ["coverage/**", "dist/**", "node_modules/**", "package-lock.json", "public/**/*.svg", "src/assets/**"],
+  "words": [
+    "clsx",
+    "depcruise",
+    "localforage",
+    "Mantine",
+    "nanoid",
+    "oxlint",
+    "stylelint",
+    "tanstack",
+    "todos",
+    "zustand",
+    "Tabler",
+    "tsgolint",
+    "oxlintrc",
+    "writng",
+    "Vite",
+    "indexeddb",
+    "WCAG"
+  ]
+}

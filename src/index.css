@@ -1,0 +1,115 @@
+:root {
+  font-synthesis: none;
+  text-rendering: optimizelegibility;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(circle at 15% 0%, rgb(124 58 237 / 12%), transparent 32rem),
+    radial-gradient(circle at 85% 20%, rgb(6 182 212 / 10%), transparent 26rem), var(--mantine-color-body);
+}
+
+.glass-header {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  background: color-mix(in srgb, var(--mantine-color-body) 82%, transparent);
+  backdrop-filter: blur(18px);
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  margin-top: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--mantine-color-violet-5) 28%, transparent);
+  background: linear-gradient(135deg, rgb(124 58 237 / 12%), rgb(6 182 212 / 7%)), var(--mantine-color-body);
+  box-shadow: 0 24px 80px rgb(30 20 70 / 10%);
+}
+
+.hero::after {
+  position: absolute;
+  width: 14rem;
+  height: 14rem;
+  border-radius: 50%;
+  background: rgb(124 58 237 / 12%);
+  content: '';
+  filter: blur(40px);
+  inset: -8rem -5rem auto auto;
+  pointer-events: none;
+}
+
+.eyebrow {
+  color: var(--mantine-color-violet-5);
+  letter-spacing: 0.14em;
+}
+
+.hero-title {
+  max-width: 38rem;
+  margin-block: 0.35rem 0.6rem;
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  letter-spacing: -0.05em;
+  line-height: 1.02;
+}
+
+.toolbar {
+  background: color-mix(in srgb, var(--mantine-color-body) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.todo-card {
+  background: color-mix(in srgb, var(--mantine-color-body) 94%, var(--mantine-color-violet-0));
+  box-shadow: 0 8px 28px rgb(30 20 70 / 5%);
+  transition:
+    opacity 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.todo-card:hover {
+  border-color: color-mix(in srgb, var(--mantine-color-violet-5) 45%, transparent);
+  box-shadow: 0 14px 38px rgb(30 20 70 / 9%);
+}
+
+.todo-card.dragging {
+  z-index: 10;
+  opacity: 0.75;
+  box-shadow: 0 24px 70px rgb(30 20 70 / 24%);
+}
+
+.todo-card.completed {
+  opacity: 0.68;
+}
+
+.todo-card.completed .todo-title {
+  text-decoration: line-through;
+}
+
+.todo-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.drag-handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+@media (width <= 48em) {
+  .hero {
+    padding: 1.25rem;
+  }
+
+  .hero .mantine-Group-root {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .hero .mantine-RingProgress-root {
+    align-self: center;
+  }
+}
