@@ -18,7 +18,23 @@
       crossorigin
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#c2410c" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fdfdfc" />
+    <script>
+      (() => {
+        const root = document.documentElement;
+        let selected = 'auto';
+        try {
+          selected = localStorage.getItem('mantine-color-scheme') || 'auto';
+        } catch {}
+        const preferred = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        const resolved = selected === 'dark' || selected === 'light' ? selected : preferred;
+        root.dataset.mantineColorScheme = resolved;
+        root.dataset.resolvedColorScheme = resolved;
+        root.style.colorScheme = resolved;
+        document.querySelector('meta[name="theme-color"]').content = resolved === 'dark' ? '#111110' : '#fdfdfc';
+      })();
+    </script>
     <meta name="robots" content="index, follow" />
     <meta
       name="description"

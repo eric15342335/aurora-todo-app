@@ -31,7 +31,7 @@ The optimized, minified static application is written to `dist/`. The task form,
 
 ## Architecture
 
-The UI is built with React and Mantine, with Tabler icons and bundled Manrope and Source Serif 4 variable fonts. Task and view state use focused React state, while persistence remains isolated behind the IndexedDB repository. The fonts are limited to the Latin subsets used by the interface and preloaded to minimize heading swaps and cumulative layout shift.
+The UI is built with React and Mantine, with Tabler icons and bundled Manrope and Source Serif 4 variable fonts. Light and dark semantic tokens are derived from the Radix Colors Sand, Jade, Orange, Ruby, Amber, and Blue scales, then exposed through Mantine's CSS variables resolver. An inline pre-paint theme resolver synchronizes the first frame with the saved preference or operating-system color scheme before React loads. Task and view state use focused React state, while persistence remains isolated behind the IndexedDB repository. The fonts are limited to the Latin subsets used by the interface and preloaded to minimize heading swaps and cumulative layout shift.
 
 Manual sorting remains on dnd-kit. To keep dragging responsive, each sortable item is a lightweight transform wrapper around a memoized Mantine card body, drop targets are measured before movement, and a small compositor-backed overlay follows the pointer or touch. The task data is persisted only when the drop completes, while dnd-kit keyboard sorting remains available.
 
@@ -45,13 +45,13 @@ Run formatting, linting, architecture checks, TypeScript, coverage, the producti
 npm run verify
 ```
 
-Install the pinned Chromium revision before browser or Lighthouse checks:
+Install the pinned Chromium and Firefox revisions before browser checks:
 
 ```bash
-npx playwright install --with-deps chromium
+npx playwright install --with-deps chromium firefox
 ```
 
-Run the desktop and mobile regression matrix:
+Run the desktop Chromium, mobile Chromium, and Firefox accessibility regression matrix:
 
 ```bash
 npm run test:browser
@@ -63,9 +63,9 @@ Run a production Lighthouse audit:
 npm run test:lighthouse
 ```
 
-The Lighthouse command starts an isolated preview on a free local port, writes `lighthouse-reports/report.json`, and prints the measured category scores. Set `LIGHTHOUSE_STRICT=1` when an exact 100 in every category is an intentional release requirement. The Playwright suite covers creation, due dates, validation, persistence, completion, deletion, search, filters, sorting, pointer and touch ordering, keyboard ordering, drag alignment and long-task bounds, font stability, theme persistence, accessibility, responsive layout, route fallback, and offline recovery.
+The Lighthouse command starts an isolated preview on a free local port, writes `lighthouse-reports/report.json`, and prints the measured category scores. Set `LIGHTHOUSE_STRICT=1` when an exact 100 in every category is an intentional release requirement. The Playwright suite covers creation, due dates, validation, persistence, completion, deletion, search, filters, sorting, pointer and touch ordering, keyboard ordering, drag alignment and long-task bounds, font stability, pre-paint operating-system theme resolution, persisted theme state, light and dark WCAG checks, forced colors, visible focus, 200% text sizing, responsive layout, route fallback, and offline recovery.
 
-After Chromium is installed, run the static, unit, and browser checks with:
+After Chromium and Firefox are installed, run the static, unit, and browser checks with:
 
 ```bash
 npm run verify:all
@@ -102,7 +102,7 @@ Tasks are scoped to the current browser profile and origin. Clearing site data r
 1. Create a branch from the default branch.
 2. Install dependencies with `npm ci`.
 3. Make a focused change with regression tests.
-4. Install Chromium and run `npm run verify:all`.
+4. Install Chromium and Firefox, then run `npm run verify:all`.
 5. Open a pull request that explains the user-facing change and verification performed.
 
 Do not commit `node_modules`, `dist`, coverage output, Lighthouse reports, Playwright reports, browser traces, videos, screenshots, or local environment files.

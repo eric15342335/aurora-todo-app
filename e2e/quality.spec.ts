@@ -88,10 +88,13 @@ test('has no detectable WCAG A or AA violations in a real browser', async ({ pag
 });
 
 test('persists the selected color scheme across reloads', async ({ page }) => {
-  await page.getByRole('button', { name: 'Toggle color scheme' }).click();
+  await page.evaluate(() => localStorage.setItem('mantine-color-scheme', 'light'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', 'dark');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', 'dark');
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
   await expect(taskCard(page, 'Plan your next task')).toBeVisible();
 });
 
@@ -99,4 +102,20 @@ test('serves application routes through the production fallback', async ({ page 
   await page.goto('/tasks/today', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Aurora', exact: true })).toBeVisible();
   await expect(taskCard(page, 'Plan your next task')).toBeVisible();
+});
+
+test('preserves controls and focus indicators in forced-colors mode', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  const search = page.getByRole('textbox', { name: 'Search' });
+  await expect(search).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New task' })).toBeVisible();
+  await search.focus();
+  const focus = await search.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { outlineStyle: style.outlineStyle, outlineWidth: Number.parseFloat(style.outlineWidth) };
+  });
+  expect(focus.outlineStyle).not.toBe('none');
+  expect(focus.outlineWidth).toBeGreaterThanOrEqual(3);
 });

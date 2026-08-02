@@ -1,41 +1,68 @@
 :root {
-  --aurora-ink: #18342f;
-  --aurora-moss: #287b68;
-  --aurora-sun: #ff6b35;
-  --aurora-wash: #f4f1e8;
-  --aurora-line: rgb(24 52 47 / 10%);
-  --aurora-muted: light-dark(#5c636a, #c1c2c5);
-  --aurora-action: #c2410c;
-  --aurora-action-hover: #9a3412;
-
+  color-scheme: light dark;
   font-family: 'Manrope Variable', sans-serif;
   font-synthesis: none;
   text-rendering: optimizelegibility;
+  scrollbar-color: var(--aurora-border-strong, #8d8d86) var(--aurora-canvas, #fdfdfc);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: light-dark(#fdfdfc, #111110);
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  color: var(--aurora-text, light-dark(#21201c, #eeeeec));
   background:
-    linear-gradient(115deg, rgb(255 107 53 / 8%), transparent 35%),
-    radial-gradient(circle at 85% 8%, rgb(52 168 139 / 14%), transparent 30rem),
-    repeating-linear-gradient(90deg, transparent 0 63px, rgb(24 52 47 / 2.5%) 64px 65px), var(--mantine-color-body);
+    radial-gradient(
+      circle at 92% 0,
+      color-mix(in srgb, var(--aurora-accent-solid, #29a383) 10%, transparent),
+      transparent 31rem
+    ),
+    radial-gradient(
+      circle at 0 0,
+      color-mix(in srgb, var(--aurora-action, #cc4e00) 8%, transparent),
+      transparent 27rem
+    ),
+    var(--aurora-canvas, light-dark(#fdfdfc, #111110));
+}
+
+::selection {
+  color: var(--aurora-text);
+  background: color-mix(in srgb, var(--aurora-accent) 28%, transparent);
 }
 
 .app-header {
   border: 0;
-  background: color-mix(in srgb, var(--mantine-color-body) 86%, transparent);
+  border-bottom: 1px solid var(--aurora-border);
+  background: color-mix(in srgb, var(--aurora-surface) 94%, transparent);
   backdrop-filter: blur(18px);
 }
 
 .new-task-button {
-  color: #fff;
+  color: var(--aurora-action-text);
   background: var(--aurora-action);
 }
 
 .new-task-button:hover {
+  color: var(--aurora-action-text);
   background: var(--aurora-action-hover);
+}
+
+.theme-toggle {
+  color: var(--aurora-text);
+}
+
+.theme-toggle:hover {
+  color: var(--aurora-accent);
+  background: var(--aurora-surface-hover);
 }
 
 .brand-lockup {
@@ -46,11 +73,11 @@ body {
   display: block;
   width: 42px;
   height: 42px;
-  filter: drop-shadow(0 8px 12px rgb(24 52 47 / 16%));
+  filter: drop-shadow(0 8px 12px color-mix(in srgb, var(--aurora-text) 16%, transparent));
 }
 
 .brand-name {
-  color: light-dark(var(--aurora-ink), #f2f0e8);
+  color: var(--aurora-text);
   font-family: 'Source Serif 4 Variable', serif;
   font-size: clamp(2rem, 4vw, 2.75rem);
   font-weight: 720;
@@ -72,14 +99,16 @@ body {
 }
 
 .section-label {
-  color: var(--aurora-moss);
-  font-size: 0.72rem;
+  color: var(--aurora-accent);
+  font-size: 0.875rem;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.11em;
+  line-height: 1.35;
   text-transform: uppercase;
 }
 
 .progress-copy {
+  color: var(--aurora-text);
   text-align: right;
 }
 
@@ -89,21 +118,96 @@ body {
 
 .progress-line {
   height: 4px;
-  background: rgb(24 52 47 / 8%);
+  background: var(--aurora-border);
 }
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--aurora-sun), var(--aurora-moss));
+  background: linear-gradient(90deg, var(--aurora-action), var(--aurora-accent-solid));
   transition: width 280ms ease;
 }
 
 .toolbar {
   display: grid;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  background: color-mix(in srgb, var(--mantine-color-body) 91%, transparent);
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-block: 1px solid var(--aurora-border);
+  background: color-mix(in srgb, var(--aurora-surface) 96%, transparent);
   backdrop-filter: blur(12px);
+}
+
+[class~='mantine-Input-label'] {
+  color: var(--aurora-text);
+  font-weight: 700;
+}
+
+[class~='mantine-Input-input'] {
+  color: var(--aurora-text);
+  border-color: var(--aurora-border-strong);
+  background: var(--aurora-surface-raised);
+}
+
+[class~='mantine-Input-input']:focus {
+  outline: 2px solid var(--aurora-focus);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--aurora-focus-offset),
+    0 0 0 5px var(--aurora-focus);
+}
+
+[class~='mantine-Input-input']:hover:not(:disabled) {
+  border-color: var(--aurora-accent);
+}
+
+[class~='mantine-Input-input']::placeholder {
+  color: var(--aurora-muted);
+  opacity: 1;
+}
+
+[class~='mantine-Input-section'] {
+  color: var(--aurora-muted);
+}
+
+[class~='mantine-SegmentedControl-root'] {
+  border: 1px solid var(--aurora-border-strong);
+  background: var(--aurora-surface-raised);
+}
+
+[class~='mantine-SegmentedControl-indicator'] {
+  border: 1px solid var(--aurora-border-strong);
+  background: var(--aurora-surface-selected);
+  box-shadow: none;
+}
+
+[class~='mantine-SegmentedControl-label'] {
+  color: var(--aurora-text);
+  font-weight: 650;
+}
+
+[class~='mantine-SegmentedControl-control'] + [class~='mantine-SegmentedControl-control'] {
+  border-color: var(--aurora-border);
+}
+
+[class~='mantine-Checkbox-input'] {
+  border-color: var(--aurora-border-strong);
+  background: var(--aurora-surface-raised);
+}
+
+[class~='mantine-Checkbox-input']:checked {
+  border-color: var(--aurora-action);
+  background: var(--aurora-action);
+}
+
+[class~='mantine-Checkbox-icon'] {
+  color: var(--aurora-action-text);
+}
+
+[class~='mantine-Modal-content'],
+[class~='mantine-Popover-dropdown'],
+[class~='mantine-Notification-root'] {
+  color: var(--aurora-text);
+  border: 1px solid var(--aurora-border-strong);
+  background: var(--aurora-surface-raised);
 }
 
 .todo-list {
@@ -127,19 +231,22 @@ body {
 }
 
 .todo-card {
-  padding: 0.85rem 1rem;
-  border: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--aurora-border);
   border-radius: 0;
-  background: color-mix(in srgb, var(--mantine-color-body) 94%, var(--aurora-wash));
+  color: var(--aurora-text);
+  background: var(--aurora-surface-raised);
   box-shadow: none;
   transition:
+    border-color 160ms ease,
     background 160ms ease,
     opacity 160ms ease,
     transform 160ms ease;
 }
 
 .todo-card:hover {
-  background: color-mix(in srgb, var(--mantine-color-body) 84%, var(--aurora-wash));
+  border-color: var(--aurora-border-strong);
+  background: var(--aurora-surface-hover);
 }
 
 .todo-card.dragging {
@@ -149,17 +256,29 @@ body {
 .drag-preview {
   width: 100%;
   opacity: 1;
-  box-shadow: 0 20px 55px rgb(24 52 47 / 18%);
+  border-color: var(--aurora-accent);
+  box-shadow: 0 20px 55px color-mix(in srgb, var(--aurora-text) 20%, transparent);
   transform: translateZ(0);
   will-change: transform;
 }
 
 .todo-card.completed {
-  background: color-mix(in srgb, var(--mantine-color-body) 97%, var(--aurora-wash));
+  background: var(--aurora-surface);
+}
+
+.todo-title {
+  color: var(--aurora-text);
 }
 
 .todo-card.completed .todo-title {
+  color: var(--aurora-muted);
   text-decoration: line-through;
+  text-decoration-color: var(--aurora-action);
+  text-decoration-thickness: 2px;
+}
+
+.todo-notes {
+  color: var(--aurora-muted);
 }
 
 .todo-copy {
@@ -168,6 +287,7 @@ body {
 }
 
 .drag-handle {
+  color: var(--aurora-muted);
   cursor: grab;
   touch-action: none;
 }
@@ -176,11 +296,86 @@ body {
   cursor: grabbing;
 }
 
+.drag-handle:hover:not(:disabled) {
+  color: var(--aurora-text);
+  background: var(--aurora-surface-selected);
+}
+
+.delete-button {
+  color: var(--aurora-danger-text);
+}
+
+.delete-button:hover {
+  color: var(--aurora-danger-text);
+  background: var(--aurora-danger-bg);
+}
+
+.priority-badge,
+.due-badge,
+.tag-badge {
+  border-width: 1px;
+  font-weight: 750;
+}
+
+.priority-high {
+  color: var(--aurora-high-text);
+  border-color: var(--aurora-high-border);
+  background: var(--aurora-high-bg);
+}
+
+.priority-medium {
+  color: var(--aurora-medium-text);
+  border-color: var(--aurora-medium-border);
+  background: var(--aurora-medium-bg);
+}
+
+.priority-low {
+  color: var(--aurora-low-text);
+  border-color: var(--aurora-low-border);
+  background: var(--aurora-low-bg);
+}
+
+.due-badge {
+  color: var(--aurora-info-text);
+  border-color: var(--aurora-info-border);
+  background: var(--aurora-info-bg);
+}
+
+.due-badge.overdue {
+  color: var(--aurora-danger-text);
+  border-color: var(--aurora-danger-border);
+  background: var(--aurora-danger-bg);
+}
+
+.tag-badge {
+  color: var(--aurora-text);
+  border-color: var(--aurora-border-strong);
+  background: var(--aurora-surface);
+}
+
+:where(
+  button,
+  input,
+  select,
+  textarea,
+  [role='button'],
+  [role='radio'],
+  [role='checkbox'],
+  [tabindex]:not([tabindex='-1'])
+):focus-visible {
+  outline: 2px solid var(--aurora-focus);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--aurora-focus-offset),
+    0 0 0 5px var(--aurora-focus);
+}
+
 .brand-mark-enter {
   animation: brand-arrive 280ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 .empty-state {
+  color: var(--aurora-muted);
   animation: fade-in 160ms ease-out both;
 }
 
@@ -205,10 +400,81 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+
   .brand-mark-enter,
   .progress-summary,
   .empty-state {
     animation: none;
+  }
+
+  .progress-fill,
+  .todo-card {
+    transition-duration: 0.01ms;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .app-header,
+  .toolbar,
+  .todo-card,
+  [class~='mantine-Input-input'],
+  [class~='mantine-SegmentedControl-root'],
+  [class~='mantine-Modal-content'],
+  [class~='mantine-Popover-dropdown'] {
+    border-color: var(--aurora-text);
+  }
+
+  .todo-notes,
+  .progress-copy,
+  .drag-handle {
+    color: var(--aurora-text);
+  }
+}
+
+@media (forced-colors: active) {
+  body,
+  .app-header,
+  .toolbar,
+  .todo-card,
+  [class~='mantine-Input-input'],
+  [class~='mantine-SegmentedControl-root'],
+  [class~='mantine-SegmentedControl-indicator'],
+  [class~='mantine-Modal-content'],
+  [class~='mantine-Popover-dropdown'],
+  [class~='mantine-Notification-root'],
+  .priority-badge,
+  .due-badge,
+  .tag-badge {
+    color: CanvasText;
+    border-color: CanvasText;
+    background: Canvas;
+    forced-color-adjust: auto;
+  }
+
+  .new-task-button,
+  [class~='mantine-Checkbox-input']:checked {
+    color: HighlightText;
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .progress-line {
+    background: CanvasText;
+  }
+
+  .progress-fill {
+    background: Highlight;
+  }
+
+  [class~='mantine-Input-input']:focus,
+  :where(button, input, select, textarea, [role='button'], [role='radio'], [role='checkbox']):focus-visible {
+    outline: 3px solid Highlight;
+    box-shadow: none;
   }
 }
 
@@ -223,6 +489,6 @@ body {
   }
 
   .todo-card {
-    padding-inline: 0.55rem;
+    padding-inline: 0.65rem;
   }
 }

@@ -35,6 +35,7 @@ import {
   TextInput,
   Title,
   Tooltip,
+  useComputedColorScheme,
   useMantineColorScheme,
 } from '@mantine/core';
 import { useDisclosure, useDocumentTitle, useHotkeys } from '@mantine/hooks';
@@ -54,6 +55,7 @@ import { nanoid } from 'nanoid';
 import { lazy, memo, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
 import { todoRepository } from './storage';
+import { themeColorByScheme } from './theme';
 import type { TodoDraft } from './todo-draft';
 import {
   createTodo,
@@ -111,35 +113,31 @@ const TodoCardBody = memo(function TodoCardBody({ todo, onToggle, onDelete }: To
           <Text fw={700} className="todo-title">
             {todo.title}
           </Text>
-          <Badge
-            size="xs"
-            variant="light"
-            color={{ high: '#8f1749', medium: '#6b3b00', low: '#076046' }[todo.priority]}
-          >
+          <Badge size="xs" variant="outline" className={`priority-badge priority-${todo.priority}`}>
             {todo.priority}
           </Badge>
         </Group>
         {todo.notes && (
-          <Text size="sm" c="var(--aurora-muted)" mb="xs">
+          <Text size="sm" className="todo-notes" mb="xs">
             {todo.notes}
           </Text>
         )}
         <Group gap={6}>
           {todo.dueAt && (
-            <Badge variant="dot" color={overdue ? 'red' : 'blue'}>
+            <Badge variant="outline" className={`due-badge${overdue ? ' overdue' : ''}`}>
               {overdue ? 'Overdue · ' : ''}
               {dayjs(todo.dueAt).format('MMM D')}
             </Badge>
           )}
           {todo.tags.map((tag) => (
-            <Badge key={tag} variant="outline" color="var(--aurora-muted)">
+            <Badge key={tag} variant="outline" className="tag-badge">
               #{tag}
             </Badge>
           ))}
         </Group>
       </Box>
       <Tooltip label="Delete task">
-        <ActionIcon variant="subtle" color="red" aria-label={`Delete ${todo.title}`} onClick={onDelete}>
+        <ActionIcon className="delete-button" variant="subtle" aria-label={`Delete ${todo.title}`} onClick={onDelete}>
           <IconTrash size={18} />
         </ActionIcon>
       </Tooltip>
@@ -173,7 +171,6 @@ function TodoCard({ todo, onToggle, onDelete, disabled }: TodoCardProps) {
           <Tooltip label={disabled ? 'Choose manual sorting to reorder' : 'Drag to reorder'}>
             <ActionIcon
               variant="subtle"
-              color="gray"
               aria-label={`Reorder ${todo.title}`}
               className="drag-handle"
               disabled={disabled}
@@ -268,7 +265,7 @@ function TodoDragPreview({ todo }: { readonly todo: Todo }) {
         <Text fw={700} className="todo-title" truncate>
           {todo.title}
         </Text>
-        <Badge size="xs" variant="light" color={{ high: '#8f1749', medium: '#6b3b00', low: '#076046' }[todo.priority]}>
+        <Badge size="xs" variant="outline" className={`priority-badge priority-${todo.priority}`}>
           {todo.priority}
         </Badge>
       </Group>
@@ -289,7 +286,16 @@ export function App() {
   const todosRef = useRef<Todo[]>([]);
   const writeQueue = useRef<Promise<void>>(Promise.resolve());
   const persistenceVersion = useRef(0);
-  const { colorScheme, setColorScheme } = useMantineColorScheme();
+  const { setColorScheme } = useMantineColorScheme();
+  const computedColorScheme = useComputedColorScheme('light', { getInitialValueInEffect: false });
+
+  useEffect(() => {
+    document.documentElement.style.colorScheme = computedColorScheme;
+    document.documentElement.dataset.resolvedColorScheme = computedColorScheme;
+    document
+      .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+      ?.setAttribute('content', themeColorByScheme[computedColorScheme]);
+  }, [computedColorScheme]);
 
   useEffect(() => {
     let active = true;
@@ -375,14 +381,16 @@ export function App() {
             </Title>
           </Group>
           <Group gap="xs">
-            <Tooltip label="Toggle color scheme">
+            <Tooltip label={`Switch to ${computedColorScheme === 'dark' ? 'light' : 'dark'} theme`}>
               <ActionIcon
+                className="theme-toggle"
                 variant="subtle"
                 size="lg"
-                aria-label="Toggle color scheme"
-                onClick={() => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark')}
+                aria-label={`Switch to ${computedColorScheme === 'dark' ? 'light' : 'dark'} theme`}
+                data-theme-icon={computedColorScheme}
+                onClick={() => setColorScheme(computedColorScheme === 'dark' ? 'light' : 'dark')}
               >
-                {colorScheme === 'dark' ? <IconSun size={19} /> : <IconMoon size={19} />}
+                {computedColorScheme === 'dark' ? <IconSun size={19} /> : <IconMoon size={19} />}
               </ActionIcon>
             </Tooltip>
             <Button
