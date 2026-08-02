@@ -49,6 +49,8 @@ npx playwright install --with-deps chromium
 npm run test:browser
 ```
 
+The Playwright suite covers desktop and mobile task workflows, persisted drag-and-drop ordering, mobile touch alignment, responsive layout, accessibility, offline reloads, and production route fallback.
+
 The Playwright suite runs task creation, due-date regression, validation, persistence, completion, deletion, search, filters, sorting, keyboard drag ordering, theme persistence, accessibility, responsive layout, route fallback, and offline recovery in desktop and mobile Chromium projects. Failure traces, screenshots, and videos are written to ignored test-output directories.
 
 ## Docker

@@ -136,22 +136,37 @@ describe('patchTodo', () => {
 });
 
 describe('reorderTodos', () => {
-  const manualTodos = todos.toSorted((left, right) => left.order - right.order);
+  const manualTodos = [
+    makeTodo({ id: 'first', title: 'First', order: 0 }),
+    makeTodo({ id: 'second', title: 'Second', order: 1 }),
+    makeTodo({ id: 'third', title: 'Third', order: 2 }),
+    makeTodo({ id: 'fourth', title: 'Fourth', order: 3 }),
+  ];
 
   it.each([
-    ['write', 'fix', ['write', 'fix', 'book']],
-    ['fix', 'write', ['book', 'write', 'fix']],
-  ])('moves %s to %s and normalizes every order value', (activeId, overId, expected) => {
+    ['first', 'fourth', ['second', 'third', 'fourth', 'first']],
+    ['fourth', 'first', ['fourth', 'first', 'second', 'third']],
+    ['second', 'third', ['first', 'third', 'second', 'fourth']],
+    ['third', 'second', ['first', 'third', 'second', 'fourth']],
+  ])('moves %s over %s, preserves task data, and normalizes every order value', (activeId, overId, expected) => {
     const reordered = reorderTodos(manualTodos, activeId, overId);
     expect(reordered.map(({ id }) => id)).toEqual(expected);
-    expect(reordered.map(({ order }) => order)).toEqual([0, 1, 2]);
-    expect(manualTodos.map(({ order }) => order)).toEqual([0, 1, 2]);
+    expect(reordered.map(({ order }) => order)).toEqual([0, 1, 2, 3]);
+    expect(reordered.map(({ title }) => title).toSorted((left, right) => left.localeCompare(right))).toEqual([
+      'First',
+      'Fourth',
+      'Second',
+      'Third',
+    ]);
+    expect(selectTodos(reordered, '', 'all', 'manual').map(({ id }) => id)).toEqual(expected);
+    expect(manualTodos.map(({ id }) => id)).toEqual(['first', 'second', 'third', 'fourth']);
+    expect(manualTodos.map(({ order }) => order)).toEqual([0, 1, 2, 3]);
   });
 
   it.each([
-    ['missing', 'fix'],
-    ['fix', 'missing'],
-    ['fix', 'fix'],
+    ['missing', 'first'],
+    ['first', 'missing'],
+    ['first', 'first'],
   ])('returns the same list for an invalid move from %s to %s', (activeId, overId) => {
     expect(reorderTodos(manualTodos, activeId, overId)).toBe(manualTodos);
   });

@@ -183,7 +183,7 @@ function TodoCard({ todo, onToggle, onDelete }: TodoCardProps) {
   const overdue = todo.dueAt && dayjs(todo.dueAt).isBefore(dayjs(), 'day') && !todo.completed;
 
   return (
-    <motion.div layout ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}>
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}>
       <Box
         role="article"
         aria-label={todo.title}
@@ -242,7 +242,7 @@ function TodoCard({ todo, onToggle, onDelete }: TodoCardProps) {
           </Tooltip>
         </Group>
       </Box>
-    </motion.div>
+    </div>
   );
 }
 
