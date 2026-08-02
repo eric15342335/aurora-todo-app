@@ -1,0 +1,43 @@
+name: Usage question
+description: Ask for help using or understanding Aurora.
+title: '[Question]: '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please read the README, SUPPORT.md, and existing issues first. Security vulnerabilities must use the private process in SECURITY.md.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the README and existing issues for an answer.
+          required: true
+        - label: This is a usage question, not an undisclosed vulnerability or conduct report.
+          required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Describe the desired outcome and relevant workflow.
+    validations:
+      required: true
+  - type: textarea
+    id: attempted
+    attributes:
+      label: What have you tried?
+      description: Include documentation, settings, or troubleshooting steps already attempted.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, operating system, and installation mode
+      placeholder: Firefox on Windows, installed Chrome PWA on Android, and so on
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add screenshots or console output only after removing private task data.

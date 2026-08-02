@@ -1,0 +1,93 @@
+name: Bug report
+description: Report a reproducible problem in Aurora.
+title: '[Bug]: '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve Aurora. Do not disclose security vulnerabilities here; follow SECURITY.md instead.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+        - label: I reproduced this on the current production version or current default branch.
+          required: true
+        - label: This report does not contain credentials, private task data, or an undisclosed security vulnerability.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the observable problem and its impact.
+      placeholder: A clear and concise description of the failure.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Provide the smallest reliable sequence that reproduces the problem.
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Explain what should happen instead.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 140, Firefox 142, Safari 19, installed PWA, and so on
+    validations:
+      required: true
+  - type: input
+    id: operating_system
+    attributes:
+      label: Operating system and device
+      placeholder: Windows 11 desktop, Android phone, macOS laptop, and so on
+    validations:
+      required: true
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme
+      options:
+        - Light
+        - Dark
+        - System or automatic
+        - Not relevant
+    validations:
+      required: true
+  - type: checkboxes
+    id: environment
+    attributes:
+      label: Relevant environment settings
+      description: Select every setting that affects the report.
+      options:
+        - label: Reduced motion
+        - label: Forced colors or high contrast
+        - label: Browser zoom or increased text size
+        - label: Touch input
+        - label: Keyboard-only input
+        - label: Offline mode
+        - label: Installed PWA mode
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots, console output, or additional context
+      description: Remove private data before attaching evidence.
+  - type: textarea
+    id: regression
+    attributes:
+      label: Suggested regression test
+      description: Optional. Describe an automated assertion that would prevent this bug from returning.

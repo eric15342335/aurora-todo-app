@@ -105,13 +105,14 @@ Tasks are scoped to the current browser profile and origin. Clearing site data r
 
 ## Contributing
 
-1. Create a branch from the default branch.
-2. Install dependencies with `npm ci`.
-3. Make a focused change with regression tests.
-4. Install Chromium and Firefox, then run `npm run verify:all`.
-5. Open a pull request that explains the user-facing change and verification performed.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before proposing or implementing a change. Every feature and bug fix requires appropriate automated regression coverage and must pass `npm run verify:all` before review.
 
-Do not commit `node_modules`, `dist`, coverage output, Lighthouse reports, Playwright reports, browser traces, videos, screenshots, or local environment files.
+Community resources:
+
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security Policy](SECURITY.md)
+- [Support](SUPPORT.md)
+- [Governance](GOVERNANCE.md)
 
 ## License
 
