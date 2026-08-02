@@ -46,6 +46,7 @@ import {
   IconBrandOpenai,
   IconCheck,
   IconCode,
+  IconDownload,
   IconGripVertical,
   IconMoon,
   IconPlus,
@@ -57,6 +58,7 @@ import dayjs from 'dayjs';
 import { nanoid } from 'nanoid';
 import { lazy, memo, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
+import { getInstallInstructions, isStandaloneApp, type BeforeInstallPromptEvent } from './pwa-install';
 import { todoRepository } from './storage';
 import { themeColorByScheme } from './theme';
 import type { TodoDraft } from './todo-draft';
@@ -283,6 +285,7 @@ function TodoDragPreview({ todo }: { readonly todo: Todo }) {
 export function App() {
   useDocumentTitle('Aurora Todo');
   const [opened, modal] = useDisclosure(false);
+  const [installGuideOpened, installGuide] = useDisclosure(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [storedTodos, setStoredTodos] = useState<Todo[]>([]);
@@ -290,11 +293,37 @@ export function App() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('manual');
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalled, setIsInstalled] = useState(isStandaloneApp);
   const todosRef = useRef<Todo[]>([]);
   const writeQueue = useRef<Promise<void>>(Promise.resolve());
   const persistenceVersion = useRef(0);
   const { setColorScheme } = useMantineColorScheme();
   const computedColorScheme = useComputedColorScheme('light', { getInitialValueInEffect: false });
+  const installInstructions = useMemo(() => getInstallInstructions(), []);
+
+  useEffect(() => {
+    const displayMode = globalThis.matchMedia('(display-mode: standalone)');
+    const handleBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    const handleInstalled = () => {
+      setInstallPrompt(null);
+      setIsInstalled(true);
+    };
+    const syncInstalledState = () => setIsInstalled(isStandaloneApp());
+
+    globalThis.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    globalThis.addEventListener('appinstalled', handleInstalled);
+    displayMode.addEventListener('change', syncInstalledState);
+
+    return () => {
+      globalThis.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      globalThis.removeEventListener('appinstalled', handleInstalled);
+      displayMode.removeEventListener('change', syncInstalledState);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.style.colorScheme = computedColorScheme;
@@ -367,6 +396,25 @@ export function App() {
     modal.close();
     notifications.show({ icon: <IconCheck size={16} />, message: 'Task added.' });
   };
+  const requestInstall = async () => {
+    if (!installPrompt) {
+      installGuide.open();
+      return;
+    }
+
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      setInstallPrompt(null);
+      if (choice.outcome === 'accepted') {
+        setIsInstalled(true);
+        notifications.show({ icon: <IconCheck size={16} />, message: 'Aurora was installed.' });
+      }
+    } catch {
+      setInstallPrompt(null);
+      installGuide.open();
+    }
+  };
   const handleDragStart = ({ active }: DragStartEvent) => setActiveId(String(active.id));
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     setActiveId(null);
@@ -429,6 +477,20 @@ export function App() {
                 <IconCode size={20} />
               </ActionIcon>
             </Tooltip>
+            {!isInstalled && (
+              <Tooltip label={installPrompt ? 'Install Aurora' : 'How to install Aurora'}>
+                <ActionIcon
+                  className="header-action"
+                  variant="subtle"
+                  size="lg"
+                  aria-label="Install Aurora"
+                  data-install-ready={installPrompt ? 'true' : 'false'}
+                  onClick={() => void requestInstall()}
+                >
+                  <IconDownload size={20} />
+                </ActionIcon>
+              </Tooltip>
+            )}
             <Tooltip label={`Switch to ${computedColorScheme === 'dark' ? 'light' : 'dark'} theme`}>
               <ActionIcon
                 className="header-action theme-toggle"
@@ -560,6 +622,26 @@ export function App() {
           )}
         </Box>
       </AppShell.Main>
+      <Modal
+        opened={installGuideOpened}
+        onClose={installGuide.close}
+        title="Install Aurora"
+        centered
+        radius="lg"
+        size="sm"
+      >
+        <Stack gap="sm" data-install-method={installInstructions.method}>
+          <Text>{installInstructions.description}</Text>
+          <ol className="install-steps">
+            {installInstructions.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <Text size="sm" c="var(--aurora-muted)">
+            Aurora remains available offline after its first successful load.
+          </Text>
+        </Stack>
+      </Modal>
       <Modal opened={opened} onClose={modal.close} title="Add a task" centered radius="lg">
         {opened && (
           <Suspense

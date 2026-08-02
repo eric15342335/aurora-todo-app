@@ -9,7 +9,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 2 : undefined,
+  workers: 1,
   reporter: process.env.CI
     ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report' }]]
     : [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
@@ -39,7 +39,7 @@ export default defineConfig({
     },
     {
       name: 'firefox-accessibility',
-      testMatch: ['**/accessibility.cross-browser.spec.ts', '**/segmented-control.geometry.spec.ts'],
+      testMatch: ['**/accessibility.cross-browser.spec.ts', '**/pwa.spec.ts', '**/segmented-control.geometry.spec.ts'],
       use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 1000 } },
     },
     {

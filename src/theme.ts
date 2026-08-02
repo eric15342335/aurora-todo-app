@@ -40,7 +40,11 @@ export const themeColorByScheme = {
 } as const;
 
 export const auroraCssVariablesResolver: CSSVariablesResolver = () => ({
-  variables: {},
+  variables: {
+    '--aurora-control-focus-width': '2px',
+    '--aurora-input-focus-width': '1px',
+    '--aurora-focus-ring-offset': '2px',
+  },
   light: {
     '--aurora-canvas': sand.sand1,
     '--aurora-surface': sand.sand2,
@@ -53,7 +57,6 @@ export const auroraCssVariablesResolver: CSSVariablesResolver = () => ({
     '--aurora-muted': sand.sand11,
     '--aurora-subtle': sand.sand10,
     '--aurora-focus': jade.jade11,
-    '--aurora-focus-offset': sand.sand1,
     '--aurora-accent': jade.jade11,
     '--aurora-accent-solid': jade.jade9,
     '--aurora-accent-hover': jade.jade10,
@@ -109,7 +112,6 @@ export const auroraCssVariablesResolver: CSSVariablesResolver = () => ({
     '--aurora-muted': sandDark.sand11,
     '--aurora-subtle': sandDark.sand10,
     '--aurora-focus': jadeDark.jade11,
-    '--aurora-focus-offset': sandDark.sand1,
     '--aurora-accent': jadeDark.jade11,
     '--aurora-accent-solid': jadeDark.jade9,
     '--aurora-accent-hover': jadeDark.jade10,

@@ -29,6 +29,12 @@ npm run preview
 
 The optimized, minified static application is written to `dist/`. The task form, calendar, and validation code are loaded only when the dialog opens, and the build generates the installable service worker, manifest, and `aurora-todo-source.zip` download. The source archive contains the project code and configuration while excluding dependencies, generated output, reports, and local secret files. `npm run preview` always rebuilds before serving `dist/`.
 
+## PWA installation
+
+Aurora ships a standards-based web app manifest, a generated offline service worker, 192px and 512px application icons, a dedicated maskable icon, and an Apple touch icon. The header install action uses Chromium's native installation prompt when it is available and otherwise shows platform-specific instructions.
+
+Chrome, Edge, Opera, Samsung Internet, and other Chromium browsers can install Aurora from the native prompt or browser menu. Firefox for Android can install it from the Firefox menu. Safari on macOS supports Add to Dock, while browsers on current iOS and iPadOS versions install through Share > Add to Home Screen. Firefox for desktop does not provide native manifest-based PWA installation; the app explains that limitation and remains offline-capable in the browser.
+
 ## Architecture
 
 The UI is built with React and Mantine, with Tabler icons and bundled Manrope and Source Serif 4 variable fonts. Light and dark semantic tokens are derived from the Radix Colors Sand, Jade, Orange, Ruby, Amber, and Blue scales, then exposed through Mantine's CSS variables resolver. An inline pre-paint theme resolver synchronizes the first frame with the saved preference or operating-system color scheme before React loads. Task and view state use focused React state, while persistence remains isolated behind the IndexedDB repository. The fonts are limited to the Latin subsets used by the interface and preloaded to minimize heading swaps and cumulative layout shift.
@@ -63,7 +69,7 @@ Run a production Lighthouse audit:
 npm run test:lighthouse
 ```
 
-The Lighthouse command starts an isolated preview on a free local port, writes `lighthouse-reports/report.json`, and prints the measured category scores. Set `LIGHTHOUSE_STRICT=1` when an exact 100 in every category is an intentional release requirement. The Playwright suite covers creation, due dates, validation, persistence, completion, deletion, search, filters, sorting, pointer and touch ordering, keyboard ordering, drag alignment and long-task bounds, font stability, pre-paint operating-system theme resolution, persisted theme state, light and dark WCAG checks, forced colors, visible focus, 200% text sizing, responsive layout, route fallback, and offline recovery.
+The Lighthouse command starts an isolated preview on a free local port, writes `lighthouse-reports/report.json`, and prints the measured category scores. Set `LIGHTHOUSE_STRICT=1` when an exact 100 in every category is an intentional release requirement. The Playwright suite covers creation, due dates, validation, persistence, completion, deletion, search, filters, sorting, pointer and touch ordering, keyboard ordering, drag alignment and long-task bounds, font stability, pre-paint operating-system theme resolution, persisted theme state, light and dark WCAG checks, forced colors, visible focus, 200% text sizing, responsive layout, route fallback, installability diagnostics, native and fallback installation flows, and offline recovery.
 
 After Chromium and Firefox are installed, run the static, unit, and browser checks with:
 

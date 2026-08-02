@@ -73,8 +73,15 @@ test('keeps text, controls, and keyboard focus usable at 200% text size', async 
   await search.focus();
   const focus = await search.evaluate((element) => {
     const style = getComputedStyle(element);
-    return { outlineStyle: style.outlineStyle, outlineWidth: Number.parseFloat(style.outlineWidth) };
+    return {
+      borderWidth: Number.parseFloat(style.borderWidth),
+      boxShadow: style.boxShadow,
+      outlineStyle: style.outlineStyle,
+      outlineWidth: Number.parseFloat(style.outlineWidth),
+    };
   });
   expect(focus.outlineStyle).not.toBe('none');
-  expect(focus.outlineWidth).toBeGreaterThanOrEqual(2);
+  expect(focus.outlineWidth).toBe(1);
+  expect(focus.borderWidth).toBeLessThanOrEqual(1);
+  expect(focus.boxShadow).toBe('none');
 });

@@ -76,6 +76,25 @@ test('provides accessible project links and a downloadable source archive', asyn
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test('uses a slim, non-stacking input focus indicator', async ({ page }) => {
+  const search = page.getByRole('textbox', { name: 'Search' });
+  await search.focus();
+  const focusStyle = await search.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      borderWidth: Number.parseFloat(style.borderWidth),
+      boxShadow: style.boxShadow,
+      outlineOffset: Number.parseFloat(style.outlineOffset),
+      outlineWidth: Number.parseFloat(style.outlineWidth),
+    };
+  });
+
+  expect(focusStyle.borderWidth).toBeLessThanOrEqual(1);
+  expect(focusStyle.outlineWidth).toBeLessThanOrEqual(1);
+  expect(focusStyle.outlineOffset).toBeLessThanOrEqual(1);
+  expect(focusStyle.boxShadow).toBe('none');
+});
+
 test('uses a button-based due-date picker without a text input', async ({ page }) => {
   await page.getByRole('button', { name: 'New task' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add a task' });
@@ -150,5 +169,5 @@ test('preserves controls and focus indicators in forced-colors mode', async ({ p
     return { outlineStyle: style.outlineStyle, outlineWidth: Number.parseFloat(style.outlineWidth) };
   });
   expect(focus.outlineStyle).not.toBe('none');
-  expect(focus.outlineWidth).toBeGreaterThanOrEqual(3);
+  expect(focus.outlineWidth).toBeGreaterThanOrEqual(2);
 });

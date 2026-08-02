@@ -27,6 +27,10 @@ try {
     ['/deep/link', 'text/html'],
     ['/manifest.webmanifest', 'application/manifest+json'],
     ['/sw.js', 'text/javascript'],
+    ['/apple-touch-icon.png', 'image/png'],
+    ['/pwa-192x192.png', 'image/png'],
+    ['/pwa-512x512.png', 'image/png'],
+    ['/pwa-maskable-512x512.png', 'image/png'],
     ['/aurora-todo-source.zip', 'application/zip'],
   ];
 
@@ -36,6 +40,23 @@ try {
     if (!result.headers.get('content-type')?.includes(contentType)) {
       throw new Error(`${path} did not return ${contentType}`);
     }
+  }
+
+  const manifestResponse = await fetch(`http://127.0.0.1:${port}/manifest.webmanifest`, {
+    signal: AbortSignal.timeout(2_000),
+  });
+  const manifest = await manifestResponse.json();
+  if (
+    manifest.id !== '/' ||
+    manifest.scope !== '/' ||
+    manifest.start_url !== '/' ||
+    manifest.display !== 'standalone'
+  ) {
+    throw new Error('Web app manifest is missing required install identity or display fields');
+  }
+  const iconKeys = new Set(manifest.icons?.map(({ purpose, sizes, type }) => `${sizes}:${type}:${purpose}`));
+  for (const iconKey of ['192x192:image/png:any', '512x512:image/png:any', '512x512:image/png:maskable']) {
+    if (!iconKeys.has(iconKey)) throw new Error(`Web app manifest is missing ${iconKey}`);
   }
 
   const archiveResponse = await fetch(`http://127.0.0.1:${port}/aurora-todo-source.zip`, {

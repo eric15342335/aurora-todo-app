@@ -65,6 +65,14 @@ body {
   background: var(--aurora-surface-hover);
 }
 
+.install-steps {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  padding-inline-start: 1.25rem;
+  margin: 0;
+  color: var(--aurora-text);
+}
+
 .brand-lockup {
   min-width: 0;
 }
@@ -143,16 +151,16 @@ body {
 
 [class~='mantine-Input-input'] {
   color: var(--aurora-text);
+  border-width: 1px;
   border-color: var(--aurora-border-strong);
   background: var(--aurora-surface-raised);
 }
 
 [class~='mantine-Input-input']:focus {
-  outline: 2px solid var(--aurora-focus);
-  outline-offset: 2px;
-  box-shadow:
-    0 0 0 2px var(--aurora-focus-offset),
-    0 0 0 5px var(--aurora-focus);
+  border-color: var(--aurora-focus);
+  outline: var(--aurora-input-focus-width) solid var(--aurora-focus);
+  outline-offset: 1px;
+  box-shadow: none;
 }
 
 [class~='mantine-Input-input']:hover:not(:disabled) {
@@ -366,11 +374,9 @@ body {
   [role='checkbox'],
   [tabindex]:not([tabindex='-1'])
 ):focus-visible {
-  outline: 2px solid var(--aurora-focus);
-  outline-offset: 2px;
-  box-shadow:
-    0 0 0 2px var(--aurora-focus-offset),
-    0 0 0 5px var(--aurora-focus);
+  outline: var(--aurora-control-focus-width) solid var(--aurora-focus);
+  outline-offset: var(--aurora-focus-ring-offset);
+  box-shadow: none;
 }
 
 .brand-mark-enter {
@@ -482,7 +488,7 @@ body {
 
   [class~='mantine-Input-input']:focus,
   :where(button, input, select, textarea, [role='button'], [role='radio'], [role='checkbox']):focus-visible {
-    outline: 3px solid Highlight;
+    outline: var(--aurora-control-focus-width) solid Highlight;
     box-shadow: none;
   }
 }
