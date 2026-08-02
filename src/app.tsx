@@ -60,6 +60,7 @@ import { Controller, useForm } from 'react-hook-form';
 
 import { todoRepository } from './storage';
 import {
+  createTodo,
   filters,
   getProgress,
   patchTodo,
@@ -141,6 +142,7 @@ function TodoForm({ onSubmit }: TodoFormProps) {
             render={({ field }) => (
               <DateInput
                 label="Due date"
+                error={errors.dueAt?.message}
                 clearable
                 leftSection={<IconCalendar size={16} />}
                 value={field.value}
@@ -182,13 +184,17 @@ function TodoCard({ todo, onToggle, onDelete }: TodoCardProps) {
 
   return (
     <motion.div layout ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}>
-      <Box className={`todo-card${isDragging ? ' dragging' : ''}${todo.completed ? ' completed' : ''}`}>
+      <Box
+        role="article"
+        aria-label={todo.title}
+        className={`todo-card${isDragging ? ' dragging' : ''}${todo.completed ? ' completed' : ''}`}
+      >
         <Group wrap="nowrap" align="flex-start">
           <Tooltip label="Drag to reorder">
             <ActionIcon
               variant="subtle"
               color="gray"
-              aria-label="Drag to reorder"
+              aria-label={`Reorder ${todo.title}`}
               className="drag-handle"
               {...attributes}
               {...listeners}
@@ -202,12 +208,16 @@ function TodoCard({ todo, onToggle, onDelete }: TodoCardProps) {
               <Text fw={700} className="todo-title">
                 {todo.title}
               </Text>
-              <Badge size="xs" variant="light" color={{ high: 'red', medium: 'yellow', low: 'teal' }[todo.priority]}>
+              <Badge
+                size="xs"
+                variant="light"
+                color={{ high: '#8f1749', medium: '#6b3b00', low: '#076046' }[todo.priority]}
+              >
                 {todo.priority}
               </Badge>
             </Group>
             {todo.notes && (
-              <Text size="sm" c="dimmed" mb="xs">
+              <Text size="sm" c="var(--aurora-muted)" mb="xs">
                 {todo.notes}
               </Text>
             )}
@@ -219,7 +229,7 @@ function TodoCard({ todo, onToggle, onDelete }: TodoCardProps) {
                 </Badge>
               )}
               {todo.tags.map((tag) => (
-                <Badge key={tag} variant="outline" color="gray">
+                <Badge key={tag} variant="outline" color="var(--aurora-muted)">
                   #{tag}
                 </Badge>
               ))}
@@ -277,17 +287,7 @@ export function App() {
   const persist = (next: Todo[]) => save.mutate(next);
   const addTodo = (draft: TodoDraft) => {
     const current = todosQuery.data ?? [];
-    const todo: Todo = {
-      id: nanoid(),
-      title: draft.title,
-      notes: draft.notes,
-      priority: draft.priority,
-      dueAt: draft.dueAt?.toISOString() ?? null,
-      tags: draft.tags ?? [],
-      completed: false,
-      createdAt: new Date().toISOString(),
-      order: current.length,
-    };
+    const todo = createTodo(draft, nanoid(), new Date().toISOString(), current.length);
     persist([...current, todo]);
     modal.close();
     notifications.show({ icon: <IconCheck size={16} />, message: 'Task added.' });
@@ -325,7 +325,7 @@ export function App() {
                 {colorScheme === 'dark' ? <IconSun size={19} /> : <IconMoon size={19} />}
               </ActionIcon>
             </Tooltip>
-            <Button leftSection={<IconPlus size={18} />} onClick={modal.open}>
+            <Button className="new-task-button" leftSection={<IconPlus size={18} />} onClick={modal.open}>
               New task
             </Button>
           </Group>
@@ -348,7 +348,7 @@ export function App() {
             </Box>
             <Box className="progress-copy" aria-label={`${progress}% complete`}>
               <Text fw={800}>{progress}%</Text>
-              <Text size="xs" c="dimmed">
+              <Text size="xs" c="var(--aurora-muted)">
                 complete
               </Text>
             </Box>
@@ -389,6 +389,7 @@ export function App() {
               />
             </Group>
             <SegmentedControl
+              aria-label="Task status filter"
               fullWidth
               value={filter}
               onChange={(value) => {
@@ -427,7 +428,7 @@ export function App() {
               <Stack align="center" gap="xs">
                 <IconCheck size={30} aria-hidden="true" />
                 <Title order={3}>No tasks here</Title>
-                <Text c="dimmed">Change the filter or add a task.</Text>
+                <Text c="var(--aurora-muted)">Change the filter or add a task.</Text>
               </Stack>
             </Center>
           )}

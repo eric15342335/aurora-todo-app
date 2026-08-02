@@ -13,7 +13,7 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   { ignores: ['coverage', 'dist', '*.cjs'] },
   {
-    files: ['src/**/*.{ts,tsx}', 'vite.config.ts'],
+    files: ['src/**/*.{ts,tsx}', 'e2e/**/*.ts', 'vite.config.ts', 'playwright.config.ts'],
     extends: [
       js.configs.recommended,
       ...tseslint.configs.recommendedTypeChecked,

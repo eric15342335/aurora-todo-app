@@ -42,14 +42,14 @@ npm run verify
 
 This checks formatting, lint rules, spelling, dependency boundaries, circular dependencies, unused code, TypeScript, unit tests, coverage thresholds, the production build, and production routes.
 
-Responsive browser checks require Chromium:
+The full browser regression suite requires Chromium:
 
 ```bash
 npx playwright install --with-deps chromium
-npm run test:visual
+npm run test:browser
 ```
 
-The browser check builds the application and verifies desktop and mobile layouts without committing generated screenshots.
+The Playwright suite runs task creation, due-date regression, validation, persistence, completion, deletion, search, filters, sorting, keyboard drag ordering, theme persistence, accessibility, responsive layout, route fallback, and offline recovery in desktop and mobile Chromium projects. Failure traces, screenshots, and videos are written to ignored test-output directories.
 
 ## Docker
 
@@ -83,10 +83,10 @@ Tasks are scoped to the current browser profile and origin. Clearing site data r
 2. Install dependencies with `npm ci`.
 3. Make a focused change with tests for behavior that can regress.
 4. Run `npm run verify`.
-5. Run `npm run test:visual` for layout or interaction changes.
+5. Run `npm run test:browser` for every user-interface or persistence change.
 6. Open a pull request that explains the user-facing change and verification performed.
 
-Do not commit `node_modules`, `dist`, coverage output, browser reports, or local environment files.
+Do not commit `node_modules`, `dist`, coverage output, Playwright reports, browser traces, or local environment files.
 
 ## License
 

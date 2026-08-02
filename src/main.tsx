@@ -1,6 +1,6 @@
 import '@mantine/core/styles.css';
 import '@fontsource-variable/manrope';
-import '@fontsource-variable/fraunces';
+import '@fontsource-variable/source-serif-4';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
 import './index.css';
@@ -18,7 +18,7 @@ const theme = createTheme({
   primaryColor: 'orange',
   defaultRadius: 'md',
   fontFamily: '"Manrope Variable", sans-serif',
-  headings: { fontFamily: '"Fraunces Variable", serif' },
+  headings: { fontFamily: '"Source Serif 4 Variable", serif' },
 });
 registerSW({ immediate: true });
 

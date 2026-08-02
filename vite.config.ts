@@ -37,12 +37,13 @@ export default defineConfig({
     },
   },
   test: {
+    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary'],
-      include: ['src/todos.ts'],
+      include: ['src/todos.ts', 'src/storage.ts', 'src/ui-store.ts'],
       thresholds: { branches: 90, functions: 100, lines: 95, statements: 95 },
     },
   },

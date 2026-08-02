@@ -9,7 +9,7 @@ export const todoDraftSchema = z.object({
   title: z.string().trim().min(2, 'Use at least 2 characters').max(120),
   notes: z.string().trim().max(500),
   priority: z.enum(priorities),
-  dueAt: z.date().nullable(),
+  dueAt: z.iso.date().nullable(),
   tags: z.string().transform((value) =>
     value
       .split(',')
@@ -64,6 +64,20 @@ export const seedTodos: Todo[] = [
 ];
 
 const priorityRank = { high: 0, medium: 1, low: 2 } as const;
+
+export function createTodo(draft: TodoDraft, id: string, createdAt: string, order: number): Todo {
+  return {
+    id,
+    title: draft.title,
+    notes: draft.notes,
+    priority: draft.priority,
+    dueAt: draft.dueAt,
+    tags: draft.tags,
+    completed: false,
+    createdAt,
+    order,
+  };
+}
 
 export function selectTodos(todos: Todo[], query: string, filter: Filter, sort: Sort): Todo[] {
   const matchesFilter = (todo: Todo) => {
