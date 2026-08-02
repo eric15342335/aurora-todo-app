@@ -1,5 +1,4 @@
 import Fuse from 'fuse.js';
-import { produce } from 'immer';
 import { z } from 'zod';
 
 export const priorities = ['low', 'medium', 'high'] as const;
@@ -42,22 +41,22 @@ export type Sort = (typeof sorts)[number];
 export const seedTodos: Todo[] = [
   {
     id: 'welcome',
-    title: 'Ship something delightfully over-engineered',
-    notes: 'Drag me, filter me, or press N to add another task.',
+    title: 'Plan your next task',
+    notes: 'Add a due date, priority, or tag when useful.',
     priority: 'high',
     dueAt: null,
-    tags: ['launch', 'focus'],
+    tags: ['getting-started'],
     completed: false,
     createdAt: '2026-08-02T00:00:00.000Z',
     order: 0,
   },
   {
     id: 'quality',
-    title: 'Make every quality gate green',
-    notes: 'ESLint, oxlint, Stylelint, Biome, Prettier, Knip, cspell, tests, and build.',
+    title: 'Try search and filters',
+    notes: 'Use search to narrow the list, then mark this task complete.',
     priority: 'medium',
     dueAt: null,
-    tags: ['quality'],
+    tags: ['getting-started'],
     completed: true,
     createdAt: '2026-08-02T00:01:00.000Z',
     order: 1,
@@ -84,23 +83,21 @@ export function selectTodos(todos: Todo[], query: string, filter: Filter, sort: 
 }
 
 export function patchTodo(todos: Todo[], id: string, patch: Partial<Todo>): Todo[] {
-  return produce(todos, (draft) => {
-    const todo = draft.find((item) => item.id === id);
-    if (todo) Object.assign(todo, patch);
-  });
+  const index = todos.findIndex((todo) => todo.id === id);
+  if (index === -1) return todos;
+  const todo = todos[index];
+  return todos.with(index, { ...todo, ...patch });
 }
 
 export function reorderTodos(todos: Todo[], activeId: string, overId: string): Todo[] {
   const from = todos.findIndex(({ id }) => id === activeId);
   const to = todos.findIndex(({ id }) => id === overId);
   if (from === -1 || to === -1 || from === to) return todos;
-  return produce(todos, (draft) => {
-    const [moved] = draft.splice(from, 1);
-    if (moved) draft.splice(to, 0, moved);
-    for (const [order, todo] of draft.entries()) {
-      todo.order = order;
-    }
-  });
+  const moved = todos[from];
+  return todos
+    .toSpliced(from, 1)
+    .toSpliced(to, 0, moved)
+    .map((todo, order) => Object.assign({}, todo, { order }));
 }
 
 export function getProgress(todos: Todo[]): number {

@@ -1,31 +1,93 @@
 # Aurora Todo
 
-A local-first, installable task manager built as a compact showcase of library composition over reinvention.
+Aurora is a local-first task manager that runs entirely in the browser. It supports priorities, due dates, tags, fuzzy search, filtering, drag-and-drop ordering, offline use, and installation as a progressive web app.
 
-## Stack
+Task data is stored in the browser with IndexedDB. The application does not require an account, API server, database, or environment variables.
 
-React 19, Vite 8, TypeScript, Mantine, TanStack Query, Zustand, Zod, React Hook Form, localForage, dnd-kit, Motion, Fuse.js, Immer, dayjs, nanoid, Tabler Icons, and Vite PWA/Workbox.
+## Requirements
 
-## Features
+- Node.js 22 or newer
+- npm 10 or newer
 
-- Schema-validated creation, persistent CRUD, optimistic updates, and recovery on write failure
-- Fuzzy search, completion filters, priority/due/manual sorting, drag-and-drop ordering, and keyboard shortcuts
-- Responsive light/dark interface, animated cards, due-state badges, progress analytics, and offline installation
-- Unit, component, persistence, and automated WCAG accessibility tests
+The repository includes an `.nvmrc` file for Node version managers.
 
-## Commands
+## Install and run
 
-```sh
+Clone or download the repository, then run:
+
+```bash
+cd aurora-todo
+npm ci
 npm run dev
-npm run verify
+```
+
+Vite prints the local development URL after startup.
+
+## Production build
+
+```bash
+npm run build
 npm run preview
 ```
 
-`verify` cleans generated output and runs strict TypeScript, coverage-gated Vitest, ESLint, Oxlint, Stylelint, cspell, dependency-cruiser, Madge, Knip, Prettier/Biome checks, and the production PWA build.
+The optimized static application is written to `dist/`. The preview command serves that directory locally and is intended for verification, not production hosting.
 
-## Container
+## Quality checks
 
-```sh
+Run the complete non-browser verification suite:
+
+```bash
+npm run verify
+```
+
+This checks formatting, lint rules, spelling, dependency boundaries, circular dependencies, unused code, TypeScript, unit tests, coverage thresholds, the production build, and production routes.
+
+Responsive browser checks require Chromium:
+
+```bash
+npx playwright install --with-deps chromium
+npm run test:visual
+```
+
+The browser check builds the application and verifies desktop and mobile layouts without committing generated screenshots.
+
+## Docker
+
+Build and run the included Nginx image:
+
+```bash
 docker build -t aurora-todo .
 docker run --rm -p 8080:80 aurora-todo
 ```
+
+Open `http://localhost:8080`. The included Nginx configuration provides the single-page application fallback and immutable caching for generated assets.
+
+## Deploy
+
+Aurora can be deployed to any static host:
+
+1. Run `npm ci`.
+2. Run `npm run build`.
+3. Publish the `dist/` directory.
+4. Configure unknown routes to serve `index.html`.
+
+The build generates the web app manifest and service worker. Serve the deployed site over HTTPS so browsers can enable installation and offline features.
+
+## Data and resets
+
+Tasks are scoped to the current browser profile and origin. Clearing site data removes the saved task list. Changing the deployment domain creates a separate browser storage origin.
+
+## Contributing
+
+1. Create a branch from the default branch.
+2. Install dependencies with `npm ci`.
+3. Make a focused change with tests for behavior that can regress.
+4. Run `npm run verify`.
+5. Run `npm run test:visual` for layout or interaction changes.
+6. Open a pull request that explains the user-facing change and verification performed.
+
+Do not commit `node_modules`, `dist`, coverage output, browser reports, or local environment files.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

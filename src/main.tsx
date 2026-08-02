@@ -15,10 +15,10 @@ import { registerSW } from 'virtual:pwa-register';
 import { App } from './app';
 
 const theme = createTheme({
-  primaryColor: 'violet',
+  primaryColor: 'orange',
   defaultRadius: 'md',
-  fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
-  headings: { fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif' },
+  fontFamily: '"Manrope Variable", sans-serif',
+  headings: { fontFamily: '"Fraunces Variable", serif' },
 });
 registerSW({ immediate: true });
 

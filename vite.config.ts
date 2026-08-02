@@ -3,7 +3,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  preview: { allowedHosts: true },
+  preview: { allowedHosts: ['.trycloudflare.com'] },
   plugins: [
     react(),
     VitePWA({
@@ -12,9 +12,9 @@ export default defineConfig({
       manifest: {
         name: 'Aurora Todo',
         short_name: 'Aurora',
-        description: 'A delightfully over-engineered local-first task manager.',
-        theme_color: '#7950f2',
-        background_color: '#f8f9fa',
+        description: 'A local-first task manager with offline support.',
+        theme_color: '#d95d32',
+        background_color: '#f6f0e6',
         display: 'standalone',
         start_url: '/',
         icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
@@ -29,7 +29,7 @@ export default defineConfig({
           groups: [
             { name: 'react', test: /node_modules\/(react|react-dom|scheduler)/ },
             { name: 'mantine', test: /node_modules\/@mantine/ },
-            { name: 'data', test: /node_modules\/(@tanstack|zustand|localforage|immer|zod)/ },
+            { name: 'data', test: /node_modules\/(@tanstack|zustand|localforage|zod)/ },
             { name: 'interactions', test: /node_modules\/(@dnd-kit|motion|fuse.js)/ },
           ],
         },

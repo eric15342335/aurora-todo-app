@@ -2,6 +2,8 @@
   "name": "aurora-todo",
   "version": "1.0.0",
   "private": true,
+  "description": "A local-first, installable task manager built with React and Vite.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "tsc -b && vite build",
@@ -21,7 +23,8 @@
     "smoke": "node scripts/smoke.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:visual": "node scripts/visual-check.mjs",
+    "test:visual": "run-s build test:visual:run",
+    "test:visual:run": "node scripts/visual-check.mjs",
     "typecheck": "tsc -b --pretty false",
     "verify": "run-s clean format:check lint typecheck test:coverage build smoke"
   },
@@ -38,11 +41,8 @@
     "@mantine/notifications": "^9.5.0",
     "@tabler/icons-react": "^3.46.0",
     "@tanstack/react-query": "^5.101.4",
-    "@tanstack/react-query-devtools": "^5.101.4",
-    "clsx": "^2.1.1",
     "dayjs": "^1.11.21",
     "fuse.js": "^7.5.0",
-    "immer": "^11.1.15",
     "localforage": "^1.10.0",
     "motion": "^12.43.0",
     "nanoid": "^6.0.0",
@@ -93,5 +93,8 @@
     "vite": "^8.2.0",
     "vite-plugin-pwa": "^1.3.0",
     "vitest": "^4.1.10"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

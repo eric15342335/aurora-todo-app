@@ -24,6 +24,7 @@
     "Vite",
     "WCAG",
     "writng",
-    "zustand"
+    "zustand",
+    "trycloudflare"
   ]
 }

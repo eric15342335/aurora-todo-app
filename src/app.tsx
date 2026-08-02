@@ -52,8 +52,6 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
-import clsx from 'clsx';
 import dayjs from 'dayjs';
 import { motion } from 'motion/react';
 import { nanoid } from 'nanoid';
@@ -184,7 +182,7 @@ function TodoCard({ todo, onToggle, onDelete }: TodoCardProps) {
 
   return (
     <motion.div layout ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}>
-      <Box className={clsx('todo-card', { dragging: isDragging, completed: todo.completed })}>
+      <Box className={`todo-card${isDragging ? ' dragging' : ''}${todo.completed ? ' completed' : ''}`}>
         <Group wrap="nowrap" align="flex-start">
           <Tooltip label="Drag to reorder">
             <ActionIcon
@@ -345,7 +343,7 @@ export function App() {
             <Box>
               <Text className="section-label">Your tasks</Text>
               <Title order={2} className="focus-title">
-                Make today lighter.
+                Tasks, clearly.
               </Title>
             </Box>
             <Box className="progress-copy" aria-label={`${progress}% complete`}>
@@ -438,7 +436,6 @@ export function App() {
       <Modal opened={opened} onClose={modal.close} title="Add a task" centered radius="lg">
         <TodoForm onSubmit={addTodo} />
       </Modal>
-      <ReactQueryDevtools initialIsOpen={false} />
     </AppShell>
   );
 }

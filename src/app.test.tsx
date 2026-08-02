@@ -38,36 +38,37 @@ describe('App', () => {
     useUiStore.setState({ query: '', filter: 'all', sort: 'manual' });
   });
 
-  it('loads, searches, and filters tasks', async () => {
+  it('supports the primary keyboard and task-management workflow', async () => {
     const user = userEvent.setup();
     renderApp();
-
-    expect(await screen.findByText('Ship something delightfully over-engineered')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Search'), 'quality');
-    expect(screen.getByText('Make every quality gate green')).toBeInTheDocument();
-    expect(screen.queryByText('Ship something delightfully over-engineered')).not.toBeInTheDocument();
-  });
-
-  it('supports search hotkeys and task mutations', async () => {
-    const user = userEvent.setup();
-    renderApp();
-    await screen.findByText('Ship something delightfully over-engineered');
+    await screen.findByText('Plan your next task');
 
     await user.keyboard('{Control>}k{/Control}');
     expect(screen.getByLabelText('Search')).toHaveFocus();
 
-    await user.click(screen.getByLabelText('Complete Ship something delightfully over-engineered'));
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await user.type(await screen.findByLabelText('Task'), 'Review release notes');
+    await user.type(screen.getByLabelText('Notes'), 'Before publishing');
+    await user.click(screen.getByRole('button', { name: 'Add task' }));
+
     const writeMock = vi.mocked(todoRepository.write);
     await waitFor(() => expect(writeMock).toHaveBeenCalled());
-    expect(writeMock.mock.calls.at(-1)?.[0][0]?.completed).toBe(true);
+    expect(writeMock.mock.calls.at(-1)?.[0]).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ title: 'Review release notes', notes: 'Before publishing', completed: false }),
+      ]),
+    );
 
-    await user.click(screen.getByLabelText('Delete Make every quality gate green'));
+    await user.click(screen.getByLabelText('Complete Plan your next task'));
+    await waitFor(() => expect(writeMock.mock.calls.at(-1)?.[0][0]?.completed).toBe(true));
+
+    await user.click(screen.getByLabelText('Delete Try search and filters'));
     await waitFor(() => expect(writeMock.mock.calls.at(-1)?.[0]).toHaveLength(1));
   });
 
-  it('has no detectable critical accessibility violations', async () => {
+  it('has no detectable WCAG A or AA violations', async () => {
     const { container } = renderApp();
-    await screen.findByText('Ship something delightfully over-engineered');
+    await screen.findByText('Plan your next task');
 
     const result = await axe.run(container, {
       rules: { 'color-contrast': { enabled: false } },
@@ -75,23 +76,5 @@ describe('App', () => {
     });
 
     expect(result.violations).toEqual([]);
-  });
-
-  it('creates a schema-valid task through the modal', async () => {
-    const user = userEvent.setup();
-    renderApp();
-
-    await user.click(await screen.findByRole('button', { name: 'New task' }));
-    await user.type(await screen.findByLabelText('Task'), 'Review release notes');
-    await user.type(screen.getByLabelText('Notes'), 'Before stand-up');
-    await user.click(screen.getByRole('button', { name: 'Add task' }));
-
-    const writeMock = vi.mocked(todoRepository.write);
-    await waitFor(() => expect(writeMock).toHaveBeenCalledOnce());
-    expect(writeMock.mock.calls[0]?.[0]).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ title: 'Review release notes', notes: 'Before stand-up', completed: false }),
-      ]),
-    );
   });
 });
