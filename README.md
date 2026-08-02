@@ -27,7 +27,7 @@ npm run build
 npm run preview
 ```
 
-The optimized, minified static application is written to `dist/`. The task form, calendar, and validation code are loaded only when the dialog opens, and the build generates the installable service worker, manifest, and `aurora-todo-source.zip` download. The source archive contains the project code and configuration while excluding dependencies, generated output, reports, and local secret files. `npm run preview` always rebuilds before serving `dist/`.
+The optimized, minified static application is written to `dist/`. The task form, calendar, and validation code are loaded only when the dialog opens, and the build generates the installable service worker, manifest, and `aurora-todo-source.zip` download. The source archive contains the project code, configuration, and complete `.git` metadata and history while excluding dependencies, generated output, reports, and local secret files. `npm run preview` always rebuilds before serving `dist/`.
 
 ## PWA installation
 

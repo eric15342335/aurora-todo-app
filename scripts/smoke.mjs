@@ -64,6 +64,8 @@ try {
   });
   const archiveEntries = unzipSync(new Uint8Array(await archiveResponse.arrayBuffer()));
   const requiredEntries = [
+    'aurora-todo/.git/HEAD',
+    'aurora-todo/.git/config',
     'aurora-todo/package.json',
     'aurora-todo/src/app.tsx',
     'aurora-todo/scripts/build-source-archive.mjs',
@@ -74,7 +76,7 @@ try {
     if (!archiveEntries[entry]) throw new Error(`Source archive is missing ${entry}`);
   }
 
-  const forbiddenSegments = ['/node_modules/', '/dist/', '/coverage/', '/.git/'];
+  const forbiddenSegments = ['/node_modules/', '/dist/', '/coverage/'];
   const unsafeEntry = Object.keys(archiveEntries).find((entry) =>
     forbiddenSegments.some((segment) => entry.includes(segment)),
   );

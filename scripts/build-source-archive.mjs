@@ -11,7 +11,6 @@ const archiveRoot = 'aurora-todo';
 const fixedTimestamp = new Date('2000-01-01T00:00:00.000Z');
 
 const excludedDirectories = new Set([
-  '.git',
   'coverage',
   'dist',
   'lighthouse-reports',
