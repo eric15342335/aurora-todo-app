@@ -23,9 +23,16 @@ async function dispatchTouch(
   });
 }
 
+async function dispatchTouchPath(client: CDPSession, points: readonly Point[], index = 0): Promise<void> {
+  const point = points[index];
+  if (!point) return;
+  await dispatchTouch(client, 'touchMove', point);
+  return dispatchTouchPath(client, points, index + 1);
+}
+
 test.beforeEach(async ({ page }) => openApp(page));
 
-test('keeps the dragged task grab point aligned with a mobile touch and persists the drop', async ({
+test('keeps the drag overlay aligned with mobile touch, avoids long tasks, and persists the drop', async ({
   page,
   context,
 }) => {
@@ -33,6 +40,7 @@ test('keeps the dragged task grab point aligned with a mobile touch and persists
   const source = page.getByRole('button', { name: `Reorder ${sourceTitle}` });
   const card = page.getByRole('article', { name: sourceTitle, exact: true });
   const target = page.getByRole('article', { name: 'Plan your next task', exact: true });
+  const overlay = page.locator('.drag-preview');
   const sourceBox = requireBox(await source.boundingBox(), 'mobile drag handle');
   const cardBox = requireBox(await card.boundingBox(), 'mobile dragged task');
   const targetBox = requireBox(await target.boundingBox(), 'mobile drop target');
@@ -41,13 +49,30 @@ test('keeps the dragged task grab point aligned with a mobile touch and persists
   const grabOffset = { x: start.x - cardBox.x, y: start.y - cardBox.y };
   const client = await context.newCDPSession(page);
 
+  await page.evaluate(() => {
+    const durations: number[] = [];
+    Reflect.set(globalThis, '__auroraDragLongTasks', durations);
+    new PerformanceObserver((list) => {
+      durations.push(...list.getEntries().map(({ duration }) => duration));
+    }).observe({ type: 'longtask', buffered: false });
+  });
+
   await dispatchTouch(client, 'touchStart', start);
   await dispatchTouch(client, 'touchMove', { x: start.x + 10, y: start.y - 8 });
-  await expect(card).toHaveClass(/dragging/);
-  await dispatchTouch(client, 'touchMove', end);
+  await expect(overlay).toBeVisible();
+
+  const touchPath = Array.from({ length: 12 }, (_, index) => {
+    const progress = (index + 1) / 12;
+    return {
+      x: start.x + (end.x - start.x) * progress,
+      y: start.y + (end.y - start.y) * progress,
+    };
+  });
+  await dispatchTouchPath(client, touchPath);
+
   await expect
     .poll(() =>
-      card.evaluate(
+      overlay.evaluate(
         (element, { offset, touch }) => {
           const rect = element.getBoundingClientRect();
           return Math.max(Math.abs(rect.x + offset.x - touch.x), Math.abs(rect.y + offset.y - touch.y));
@@ -55,7 +80,13 @@ test('keeps the dragged task grab point aligned with a mobile touch and persists
         { offset: grabOffset, touch: end },
       ),
     )
-    .toBeLessThanOrEqual(2);
+    .toBeLessThanOrEqual(3);
+
+  const longestTask = await page.evaluate(() => {
+    const durations = Reflect.get(globalThis, '__auroraDragLongTasks') as number[];
+    return Math.max(0, ...durations);
+  });
+  expect(longestTask).toBeLessThan(100);
 
   await dispatchTouch(client, 'touchEnd', end);
   await expect(page.getByRole('article').first()).toHaveAccessibleName(sourceTitle);

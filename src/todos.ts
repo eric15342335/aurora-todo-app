@@ -33,7 +33,6 @@ const todoSchema = z.object({
 
 export const todosSchema = z.array(todoSchema);
 export type Todo = z.infer<typeof todoSchema>;
-export type TodoDraftInput = z.input<typeof todoDraftSchema>;
 export type TodoDraft = z.output<typeof todoDraftSchema>;
 export type Filter = (typeof filters)[number];
 export type Sort = (typeof sorts)[number];

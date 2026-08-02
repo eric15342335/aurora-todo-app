@@ -1,0 +1,5 @@
+# Aurora Todo
+
+Aurora is a local-first task manager with search, filtering, manual ordering, and offline support.
+
+- [Open Aurora Todo](/)

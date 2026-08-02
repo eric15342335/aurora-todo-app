@@ -31,21 +31,12 @@ export default tseslint.config(
     },
     rules: {
       'import-x/order': ['error', { 'newlines-between': 'always', alphabetize: { order: 'asc' } }],
-      'unicorn/prevent-abbreviations': 'off',
       'unicorn/no-null': 'off',
-      'unicorn/consistent-function-scoping': 'off',
-      'sonarjs/no-duplicate-string': 'off',
+      'unicorn/prevent-abbreviations': 'off',
     },
   },
   {
     files: ['src/**/*.test.{ts,tsx}', 'src/test/**/*.ts'],
     extends: [testingLibrary.configs['flat/react'], vitest.configs.recommended],
-    rules: {
-      '@typescript-eslint/no-unsafe-assignment': 'off',
-      '@typescript-eslint/no-unsafe-type-assertion': 'off',
-      '@typescript-eslint/no-unnecessary-type-assertion': 'off',
-      '@typescript-eslint/unbound-method': 'off',
-      'testing-library/no-manual-cleanup': 'off',
-    },
   },
 );

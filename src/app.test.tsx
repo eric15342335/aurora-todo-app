@@ -1,6 +1,3 @@
-import { MantineProvider } from '@mantine/core';
-import { Notifications, notifications } from '@mantine/notifications';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
@@ -8,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from './app';
 import { seedTodos, type Todo } from './todos';
-import { useUiStore } from './ui-store';
 
 const repository = vi.hoisted(() => ({ read: vi.fn(), write: vi.fn() }));
 
@@ -17,23 +13,8 @@ vi.mock('./storage', () => ({ todoRepository: repository }));
 let persistedTodos: Todo[];
 
 function renderApp() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      mutations: { retry: false },
-      queries: { retry: false, staleTime: Infinity },
-    },
-  });
-
-  return render(
-    <MantineProvider defaultColorScheme="light">
-      <QueryClientProvider client={queryClient}>
-        <Notifications />
-        <App />
-      </QueryClientProvider>
-    </MantineProvider>,
-  );
+  return render(<App />);
 }
-
 async function openTaskDialog(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'New task' }));
   return screen.findByRole('dialog', { name: 'Add a task' });
@@ -47,8 +28,7 @@ describe('App', () => {
       persistedTodos = structuredClone(todos);
       return Promise.resolve(structuredClone(todos));
     });
-    notifications.clean();
-    useUiStore.setState({ query: '', filter: 'all', sort: 'manual' });
+    localStorage.clear();
   });
 
   it('loads persisted tasks and reports aggregate completion', async () => {

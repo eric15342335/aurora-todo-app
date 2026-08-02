@@ -20,6 +20,7 @@
     "fontsource",
     "indexeddb",
     "localforage",
+    "longtask",
     "Mantine",
     "nanoid",
     "oxlint",

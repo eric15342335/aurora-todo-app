@@ -1,8 +1,8 @@
 # Aurora Todo
 
-Aurora is a local-first task manager that runs entirely in the browser. It supports priorities, due dates, tags, fuzzy search, filtering, drag-and-drop ordering, offline use, and installation as a progressive web app.
+Aurora is a local-first task manager that runs entirely in the browser. It supports priorities, due dates, tags, fuzzy search, filtering, manual ordering, offline use, and installation as a progressive web app.
 
-Task data is stored in the browser with IndexedDB. The application does not require an account, API server, database, or environment variables.
+Task data is stored in IndexedDB. The application does not require an account, API server, database, web fonts, or environment variables.
 
 ## Requirements
 
@@ -13,10 +13,7 @@ The repository includes an `.nvmrc` file for Node version managers.
 
 ## Install and run
 
-Clone or download the repository, then run:
-
 ```bash
-cd aurora-todo
 npm ci
 npm run dev
 ```
@@ -30,28 +27,47 @@ npm run build
 npm run preview
 ```
 
-The optimized static application is written to `dist/`. The preview command serves that directory locally and is intended for verification, not production hosting.
+The optimized static application is written to `dist/`. Production builds use Preact's React compatibility layer, inline the critical stylesheet, and defer service-worker registration until after page load.
+
+## Architecture
+
+The UI uses semantic native controls and a system font stack to avoid font-loading layout shifts. Manual sorting uses a small pointer-event implementation: task positions are measured once, the drag preview moves with a compositor transform inside `requestAnimationFrame`, and the persisted list updates only on drop. Keyboard users can move a focused reorder handle with the up and down arrow keys.
+
+Storage and validation remain separate from the UI. IndexedDB persistence is handled through LocalForage, task data is validated with Zod, and search uses Fuse.js.
 
 ## Quality checks
 
-Run the complete non-browser verification suite:
+Run formatting, linting, architecture checks, TypeScript, coverage, the production build, and route smoke tests:
 
 ```bash
 npm run verify
 ```
 
-This checks formatting, lint rules, spelling, dependency boundaries, circular dependencies, unused code, TypeScript, unit tests, coverage thresholds, the production build, and production routes.
-
-The full browser regression suite requires Chromium:
+Install the pinned Chromium revision before browser or Lighthouse checks:
 
 ```bash
 npx playwright install --with-deps chromium
+```
+
+Run the desktop and mobile regression matrix:
+
+```bash
 npm run test:browser
 ```
 
-The Playwright suite covers desktop and mobile task workflows, persisted drag-and-drop ordering, mobile touch alignment, responsive layout, accessibility, offline reloads, and production route fallback.
+Run the production Lighthouse gate:
 
-The Playwright suite runs task creation, due-date regression, validation, persistence, completion, deletion, search, filters, sorting, keyboard drag ordering, theme persistence, accessibility, responsive layout, route fallback, and offline recovery in desktop and mobile Chromium projects. Failure traces, screenshots, and videos are written to ignored test-output directories.
+```bash
+npm run test:lighthouse
+```
+
+The Lighthouse command starts an isolated preview on a free local port, writes `lighthouse-reports/report.json`, and fails unless every reported category scores 100. The Playwright suite covers creation, due dates, validation, persistence, completion, deletion, search, filters, sorting, pointer and touch ordering, keyboard ordering, drag alignment and long-task bounds, theme persistence, accessibility, responsive layout, route fallback, and offline recovery.
+
+After Chromium is installed, run every check with:
+
+```bash
+npm run verify:all
+```
 
 ## Docker
 
@@ -73,7 +89,7 @@ Aurora can be deployed to any static host:
 3. Publish the `dist/` directory.
 4. Configure unknown routes to serve `index.html`.
 
-The build generates the web app manifest and service worker. Serve the deployed site over HTTPS so browsers can enable installation and offline features.
+Serve the deployed site over HTTPS so browsers can enable installation and offline features.
 
 ## Data and resets
 
@@ -83,12 +99,11 @@ Tasks are scoped to the current browser profile and origin. Clearing site data r
 
 1. Create a branch from the default branch.
 2. Install dependencies with `npm ci`.
-3. Make a focused change with tests for behavior that can regress.
-4. Run `npm run verify`.
-5. Run `npm run test:browser` for every user-interface or persistence change.
-6. Open a pull request that explains the user-facing change and verification performed.
+3. Make a focused change with regression tests.
+4. Install Chromium and run `npm run verify:all`.
+5. Open a pull request that explains the user-facing change and verification performed.
 
-Do not commit `node_modules`, `dist`, coverage output, Playwright reports, browser traces, or local environment files.
+Do not commit `node_modules`, `dist`, coverage output, Lighthouse reports, Playwright reports, browser traces, videos, screenshots, or local environment files.
 
 ## License
 

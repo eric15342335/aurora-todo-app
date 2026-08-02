@@ -1,62 +1,16 @@
-import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  ActionIcon,
-  AppShell,
-  Badge,
-  Box,
-  Button,
-  Center,
-  Checkbox,
-  Group,
-  Loader,
-  Modal,
-  NativeSelect,
-  SegmentedControl,
-  Stack,
-  TagsInput,
-  Text,
-  Textarea,
-  TextInput,
-  Title,
-  Tooltip,
-  useMantineColorScheme,
-} from '@mantine/core';
-import { DateInput } from '@mantine/dates';
-import { useDisclosure, useDocumentTitle, useHotkeys } from '@mantine/hooks';
-import { notifications } from '@mantine/notifications';
-import {
-  IconArrowsSort,
-  IconCalendar,
-  IconCheck,
-  IconGripVertical,
-  IconMoon,
-  IconPlus,
-  IconSearch,
-  IconSun,
-  IconTrash,
-} from '@tabler/icons-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import dayjs from 'dayjs';
-import { motion } from 'motion/react';
 import { nanoid } from 'nanoid';
-import { useDeferredValue, useMemo, useRef, startTransition } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import {
+  memo,
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 
 import { todoRepository } from './storage';
 import {
@@ -70,12 +24,72 @@ import {
   sorts,
   type Todo,
   type TodoDraft,
-  type TodoDraftInput,
   todoDraftSchema,
 } from './todos';
-import { useUiStore } from './ui-store';
 
-const queryKey = ['todos'] as const;
+const dateFormatter = new Intl.DateTimeFormat('en-US', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+const priorityLabels = { high: 'High', medium: 'Medium', low: 'Low' } as const;
+const priorityColors = { high: 'rose', medium: 'amber', low: 'green' } as const;
+
+type Theme = 'light' | 'dark';
+interface Notice {
+  readonly message: string;
+  readonly title?: string;
+  readonly tone: 'success' | 'error';
+}
+interface FieldErrors {
+  readonly dueAt?: string;
+  readonly notes?: string;
+  readonly priority?: string;
+  readonly tags?: string;
+  readonly title?: string;
+}
+
+function getInitialTheme(): Theme {
+  const stored = globalThis.localStorage?.getItem('aurora-theme');
+  if (stored === 'light' || stored === 'dark') return stored;
+  return globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function todayIsoDate(): string {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${today.getFullYear()}-${month}-${day}`;
+}
+
+function Icon({
+  name,
+}: {
+  readonly name: 'add' | 'calendar' | 'check' | 'close' | 'grip' | 'moon' | 'search' | 'sun' | 'trash';
+}) {
+  const paths = {
+    add: <path d="M12 5v14M5 12h14" />,
+    calendar: <path d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z" />,
+    check: <path d="m5 12 4 4L19 6" />,
+    close: <path d="m6 6 12 12M18 6 6 18" />,
+    grip: <path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" />,
+    moon: <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" />,
+    search: <path d="m20 20-4.4-4.4m2.4-5.1a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z" />,
+    sun: (
+      <path d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.4-6.4L17 7M7 17l-1.4 1.4M18.4 18.4 17 17M7 7 5.6 5.6M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" />
+    ),
+    trash: <path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6" />,
+  } as const;
+
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2">
+        {paths[name]}
+      </g>
+    </svg>
+  );
+}
 
 function AuroraMark() {
   return (
@@ -101,342 +115,600 @@ function AuroraMark() {
   );
 }
 
-interface TodoFormProps {
-  readonly onSubmit: (draft: TodoDraft) => void;
+function fieldErrors(issues: readonly { readonly path: PropertyKey[]; readonly message: string }[]): FieldErrors {
+  const errors: Record<string, string> = {};
+  for (const { path, message } of issues) {
+    const key = path[0];
+    if (typeof key === 'string') errors[key] = message;
+  }
+  return errors;
 }
 
-function TodoForm({ onSubmit }: TodoFormProps) {
-  const {
-    control,
-    formState: { errors },
-    handleSubmit,
-    register,
-    reset,
-  } = useForm<TodoDraftInput, unknown, TodoDraft>({
-    resolver: zodResolver(todoDraftSchema),
-    defaultValues: { title: '', notes: '', priority: 'medium', dueAt: null, tags: '' },
-  });
+function formValue(data: FormData, key: string): string {
+  const value = data.get(key);
+  return typeof value === 'string' ? value : '';
+}
+
+function TodoForm({ onSubmit }: { readonly onSubmit: (draft: TodoDraft) => void }) {
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const titleRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    titleRef.current?.focus();
+  }, []);
 
   return (
     <form
+      className="task-form"
       onSubmit={(event) => {
-        void handleSubmit((draft) => {
-          onSubmit(draft);
-          reset();
-        })(event);
+        event.preventDefault();
+        const form = event.currentTarget;
+        const data = new FormData(form);
+        const input = {
+          title: formValue(data, 'title'),
+          notes: formValue(data, 'notes'),
+          priority: formValue(data, 'priority') || 'medium',
+          dueAt: formValue(data, 'dueAt') || null,
+          tags: formValue(data, 'tags'),
+        };
+        const result = todoDraftSchema.safeParse(input);
+        if (!result.success) {
+          setErrors(fieldErrors(result.error.issues));
+          return;
+        }
+
+        setErrors({});
+        onSubmit(result.data);
+        form.reset();
       }}
     >
-      <Stack>
-        <TextInput
-          label="Task"
-          placeholder="What deserves your attention?"
-          error={errors.title?.message}
-          {...register('title')}
-        />
-        <Textarea label="Notes" placeholder="Optional context" minRows={3} {...register('notes')} />
-        <Group grow align="start">
-          <NativeSelect label="Priority" data={priorities} {...register('priority')} />
-          <Controller
-            control={control}
-            name="dueAt"
-            render={({ field }) => (
-              <DateInput
-                label="Due date"
-                error={errors.dueAt?.message}
-                clearable
-                leftSection={<IconCalendar size={16} />}
-                value={field.value}
-                onChange={field.onChange}
-              />
-            )}
-          />
-        </Group>
-        <Controller
-          control={control}
-          name="tags"
-          render={({ field }) => (
-            <TagsInput
-              label="Tags"
-              placeholder="Type and press Enter"
-              maxTags={5}
-              value={typeof field.value === 'string' ? field.value.split(',').filter(Boolean) : field.value}
-              onChange={(tags) => field.onChange(tags.join(','))}
-            />
-          )}
-        />
-        <Button type="submit" leftSection={<IconPlus size={18} />}>
-          Add task
-        </Button>
-      </Stack>
+      <label className="field">
+        <span>Task</span>
+        <input ref={titleRef} name="title" aria-invalid={Boolean(errors.title)} aria-describedby="task-error" />
+        {errors.title && (
+          <small id="task-error" className="field-error">
+            {errors.title}
+          </small>
+        )}
+      </label>
+      <label className="field">
+        <span>Notes</span>
+        <textarea name="notes" rows={3} placeholder="Optional context" aria-invalid={Boolean(errors.notes)} />
+        {errors.notes && <small className="field-error">{errors.notes}</small>}
+      </label>
+      <div className="form-grid">
+        <label className="field">
+          <span>Priority</span>
+          <select name="priority" defaultValue="medium">
+            {priorities.map((priority) => (
+              <option key={priority} value={priority}>
+                {priorityLabels[priority]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span>Due date</span>
+          <span className="input-with-icon">
+            <Icon name="calendar" />
+            <input name="dueAt" type="date" aria-invalid={Boolean(errors.dueAt)} />
+          </span>
+          {errors.dueAt && <small className="field-error">{errors.dueAt}</small>}
+        </label>
+      </div>
+      <label className="field">
+        <span>Tags</span>
+        <input name="tags" placeholder="Comma-separated tags" aria-invalid={Boolean(errors.tags)} />
+        {errors.tags && <small className="field-error">{errors.tags}</small>}
+      </label>
+      <button className="primary-button full-width" type="submit">
+        <Icon name="add" />
+        Add task
+      </button>
     </form>
   );
 }
 
-interface TodoCardProps {
+interface TodoBodyProps {
   readonly todo: Todo;
-  readonly onToggle: () => void;
   readonly onDelete: () => void;
+  readonly onToggle: () => void;
 }
 
-function TodoCard({ todo, onToggle, onDelete }: TodoCardProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: todo.id });
-  const overdue = todo.dueAt && dayjs(todo.dueAt).isBefore(dayjs(), 'day') && !todo.completed;
+const TodoBody = memo(function TodoBody({ todo, onDelete, onToggle }: TodoBodyProps) {
+  const overdue = todo.dueAt !== null && todo.dueAt < todayIsoDate() && !todo.completed;
 
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}>
-      <Box
-        role="article"
-        aria-label={todo.title}
-        className={`todo-card${isDragging ? ' dragging' : ''}${todo.completed ? ' completed' : ''}`}
-      >
-        <Group wrap="nowrap" align="flex-start">
-          <Tooltip label="Drag to reorder">
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              aria-label={`Reorder ${todo.title}`}
-              className="drag-handle"
-              {...attributes}
-              {...listeners}
-            >
-              <IconGripVertical size={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Checkbox mt={3} checked={todo.completed} onChange={onToggle} aria-label={`Complete ${todo.title}`} />
-          <Box className="todo-copy">
-            <Group gap="xs" mb={4}>
-              <Text fw={700} className="todo-title">
-                {todo.title}
-              </Text>
-              <Badge
-                size="xs"
-                variant="light"
-                color={{ high: '#8f1749', medium: '#6b3b00', low: '#076046' }[todo.priority]}
-              >
-                {todo.priority}
-              </Badge>
-            </Group>
-            {todo.notes && (
-              <Text size="sm" c="var(--aurora-muted)" mb="xs">
-                {todo.notes}
-              </Text>
+    <>
+      <label className="check-control">
+        <input type="checkbox" checked={todo.completed} onChange={onToggle} aria-label={`Complete ${todo.title}`} />
+        <span className="check-box" aria-hidden="true">
+          <Icon name="check" />
+        </span>
+      </label>
+      <div className="todo-copy">
+        <div className="todo-heading">
+          <strong className={`todo-title${todo.completed ? ' completed-title' : ''}`}>{todo.title}</strong>
+          <span className={`badge priority-${priorityColors[todo.priority]}`}>{todo.priority}</span>
+        </div>
+        {todo.notes && <p className="todo-notes">{todo.notes}</p>}
+        {(todo.dueAt !== null || todo.tags.length > 0) && (
+          <div className="todo-meta">
+            {todo.dueAt && (
+              <span className={`badge due-badge${overdue ? ' overdue' : ''}`}>
+                {overdue ? 'Overdue · ' : ''}
+                {dateFormatter.format(new Date(`${todo.dueAt}T00:00:00Z`))}
+              </span>
             )}
-            <Group gap={6}>
-              {todo.dueAt && (
-                <Badge variant="dot" color={overdue ? 'red' : 'blue'}>
-                  {overdue ? 'Overdue · ' : ''}
-                  {dayjs(todo.dueAt).format('MMM D')}
-                </Badge>
-              )}
-              {todo.tags.map((tag) => (
-                <Badge key={tag} variant="outline" color="var(--aurora-muted)">
-                  #{tag}
-                </Badge>
-              ))}
-            </Group>
-          </Box>
-          <Tooltip label="Delete task">
-            <ActionIcon variant="subtle" color="red" aria-label={`Delete ${todo.title}`} onClick={onDelete}>
-              <IconTrash size={18} />
-            </ActionIcon>
-          </Tooltip>
-        </Group>
-      </Box>
+            {todo.tags.map((tag) => (
+              <span key={tag} className="badge tag-badge">
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      <button
+        className="icon-button danger-button"
+        type="button"
+        aria-label={`Delete ${todo.title}`}
+        title="Delete task"
+        onClick={onDelete}
+      >
+        <Icon name="trash" />
+      </button>
+    </>
+  );
+});
+
+interface SortableTodoProps extends TodoBodyProps {
+  readonly disabled: boolean;
+  readonly isDragging: boolean;
+  readonly onKeyboardMove: (todo: Todo, direction: -1 | 1) => void;
+  readonly onPointerCancel: (event: ReactPointerEvent<HTMLButtonElement>) => void;
+  readonly onPointerDown: (todo: Todo, event: ReactPointerEvent<HTMLButtonElement>) => void;
+  readonly onPointerMove: (event: ReactPointerEvent<HTMLButtonElement>) => void;
+  readonly onPointerUp: (event: ReactPointerEvent<HTMLButtonElement>) => void;
+}
+
+function SortableTodo({
+  todo,
+  disabled,
+  isDragging,
+  onDelete,
+  onKeyboardMove,
+  onPointerCancel,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onToggle,
+}: SortableTodoProps) {
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (disabled) return;
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      onKeyboardMove(todo, -1);
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      onKeyboardMove(todo, 1);
+    }
+  };
+
+  return (
+    <div className={`sortable-item${isDragging ? ' is-dragging' : ''}`}>
+      <article
+        className={`todo-card${todo.completed ? ' completed' : ''}`}
+        aria-label={todo.title}
+        data-todo-id={todo.id}
+      >
+        <button
+          className="icon-button drag-handle"
+          type="button"
+          aria-label={`Reorder ${todo.title}`}
+          title={disabled ? 'Choose manual sorting to reorder' : 'Drag to reorder; use arrow keys to move'}
+          disabled={disabled}
+          onKeyDown={handleKeyDown}
+          onPointerDown={(event) => onPointerDown(todo, event)}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
+        >
+          <Icon name="grip" />
+        </button>
+        <TodoBody todo={todo} onDelete={onDelete} onToggle={onToggle} />
+      </article>
+    </div>
+  );
+}
+
+interface DragPreviewState {
+  readonly height: number;
+  readonly left: number;
+  readonly todo: Todo;
+  readonly top: number;
+  readonly width: number;
+}
+
+interface DragTarget {
+  readonly centerY: number;
+  readonly id: string;
+}
+
+interface DragSession {
+  readonly activeId: string;
+  frame: number | null;
+  latestX: number;
+  latestY: number;
+  moved: boolean;
+  overId: string;
+  readonly pointerId: number;
+  readonly startX: number;
+  readonly startY: number;
+  readonly targets: DragTarget[];
+}
+
+function DragPreview({
+  state,
+  previewRef,
+}: {
+  readonly state: DragPreviewState;
+  readonly previewRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <div
+      ref={previewRef}
+      className="drag-preview"
+      aria-hidden="true"
+      style={{ left: state.left, top: state.top, width: state.width, minHeight: state.height }}
+    >
+      <Icon name="grip" />
+      <strong>{state.todo.title}</strong>
+      <span className={`badge priority-${priorityColors[state.todo.priority]}`}>{state.todo.priority}</span>
     </div>
   );
 }
 
 export function App() {
-  useDocumentTitle('Aurora · Tasks, clearly');
-  const queryClient = useQueryClient();
-  const [opened, modal] = useDisclosure(false);
+  const [todos, setTodos] = useState<Todo[] | null>(null);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<(typeof filters)[number]>('all');
+  const [sort, setSort] = useState<(typeof sorts)[number]>('manual');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [dragPreview, setDragPreview] = useState<DragPreviewState | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const { colorScheme, setColorScheme } = useMantineColorScheme();
-  const { query, filter, sort, setQuery, setFilter, setSort } = useUiStore();
-  const todosQuery = useQuery({ queryKey, queryFn: () => todoRepository.read() });
-  const save = useMutation({
-    mutationFn: (todos: Todo[]) => todoRepository.write(todos),
-    onMutate: async (next) => {
-      await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<Todo[]>(queryKey);
-      queryClient.setQueryData(queryKey, next);
-      return { previous };
-    },
-    onError: (_error, _next, context) => {
-      queryClient.setQueryData(queryKey, context?.previous);
-      notifications.show({ color: 'red', title: 'Could not save', message: 'Your previous list was restored.' });
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
-  });
+  const todosRef = useRef<Todo[]>([]);
+  const revisionRef = useRef(0);
+  const dragSessionRef = useRef<DragSession | null>(null);
+  const dragPreviewRef = useRef<HTMLDivElement>(null);
   const deferredQuery = useDeferredValue(query);
-  const todos = useMemo(
-    () => selectTodos(todosQuery.data ?? [], deferredQuery, filter, sort),
-    [deferredQuery, filter, sort, todosQuery.data],
+
+  useEffect(() => {
+    document.title = 'Aurora Todo';
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    globalThis.localStorage?.setItem('aurora-theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    let active = true;
+    void todoRepository.read().then((stored) => {
+      if (!active) return;
+      todosRef.current = stored;
+      setTodos(stored);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      const editing =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLElement && target.isContentEditable);
+
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchRef.current?.focus();
+        return;
+      }
+      if (event.key === 'Escape' && modalOpen) {
+        setModalOpen(false);
+        return;
+      }
+      if (!editing && event.key.toLowerCase() === 'n') setModalOpen(true);
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [modalOpen]);
+
+  const persist = useCallback((next: Todo[]) => {
+    const previous = todosRef.current;
+    const revision = revisionRef.current + 1;
+    revisionRef.current = revision;
+    todosRef.current = next;
+    setTodos(next);
+
+    void todoRepository.write(next).catch(() => {
+      if (revisionRef.current !== revision) return;
+      todosRef.current = previous;
+      setTodos(previous);
+      setNotice({ tone: 'error', title: 'Could not save', message: 'Your previous list was restored.' });
+    });
+  }, []);
+
+  const visibleTodos = useMemo(
+    () => selectTodos(todos ?? [], deferredQuery, filter, sort),
+    [deferredQuery, filter, sort, todos],
   );
-  const progress = getProgress(todosQuery.data ?? []);
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  const progress = getProgress(todos ?? []);
+
+  const addTodo = useCallback(
+    (draft: TodoDraft) => {
+      const current = todosRef.current;
+      persist([...current, createTodo(draft, nanoid(), new Date().toISOString(), current.length)]);
+      setModalOpen(false);
+      setNotice({ tone: 'success', message: 'Task added.' });
+    },
+    [persist],
   );
 
-  useHotkeys([
-    ['n', modal.open],
-    ['mod+K', () => searchRef.current?.focus()],
-  ]);
+  const clearDrag = useCallback(() => {
+    const session = dragSessionRef.current;
+    if (session?.frame !== null && session?.frame !== undefined) cancelAnimationFrame(session.frame);
+    dragSessionRef.current = null;
+    setDragPreview(null);
+  }, []);
 
-  const persist = (next: Todo[]) => save.mutate(next);
-  const addTodo = (draft: TodoDraft) => {
-    const current = todosQuery.data ?? [];
-    const todo = createTodo(draft, nanoid(), new Date().toISOString(), current.length);
-    persist([...current, todo]);
-    modal.close();
-    notifications.show({ icon: <IconCheck size={16} />, message: 'Task added.' });
-  };
-  const handleDragEnd = ({ active, over }: DragEndEvent) => {
-    if (over && active.id !== over.id && sort === 'manual') {
-      persist(reorderTodos(todosQuery.data ?? [], String(active.id), String(over.id)));
+  const handlePointerDown = useCallback(
+    (todo: Todo, event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (sort !== 'manual' || event.button !== 0) return;
+      const article = event.currentTarget.closest<HTMLElement>('[data-todo-id]');
+      if (!article) return;
+      const rect = article.getBoundingClientRect();
+      const targets = [...document.querySelectorAll<HTMLElement>('[data-todo-id]')].map((element) => {
+        const targetRect = element.getBoundingClientRect();
+        return { id: element.dataset.todoId ?? '', centerY: targetRect.top + targetRect.height / 2 };
+      });
+
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      dragSessionRef.current = {
+        activeId: todo.id,
+        frame: null,
+        latestX: event.clientX,
+        latestY: event.clientY,
+        moved: false,
+        overId: todo.id,
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        targets,
+      };
+      setDragPreview({ todo, left: rect.left, top: rect.top, width: rect.width, height: rect.height });
+    },
+    [sort],
+  );
+
+  const handlePointerMove = useCallback((event: ReactPointerEvent<HTMLButtonElement>) => {
+    const session = dragSessionRef.current;
+    if (session?.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    session.latestX = event.clientX;
+    session.latestY = event.clientY;
+    const distance = Math.hypot(event.clientX - session.startX, event.clientY - session.startY);
+    if (distance >= 4) session.moved = true;
+
+    let closest = session.targets[0];
+    for (const target of session.targets) {
+      if (!closest || Math.abs(target.centerY - event.clientY) < Math.abs(closest.centerY - event.clientY)) {
+        closest = target;
+      }
     }
-  };
+    if (closest) session.overId = closest.id;
+
+    if (session.frame !== null) return;
+    session.frame = requestAnimationFrame(() => {
+      const current = dragSessionRef.current;
+      if (!current) return;
+      const preview = dragPreviewRef.current;
+      if (preview) {
+        preview.style.transform = `translate3d(${current.latestX - current.startX}px, ${current.latestY - current.startY}px, 0)`;
+      }
+      current.frame = null;
+    });
+  }, []);
+
+  const finishDrag = useCallback(
+    (event: ReactPointerEvent<HTMLButtonElement>, commit: boolean) => {
+      const session = dragSessionRef.current;
+      if (session?.pointerId !== event.pointerId) return;
+      if (event.currentTarget.hasPointerCapture(event.pointerId))
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      const shouldReorder = commit && session.moved && session.activeId !== session.overId && sort === 'manual';
+      const { activeId, overId } = session;
+      clearDrag();
+      if (shouldReorder) persist(reorderTodos(todosRef.current, activeId, overId));
+    },
+    [clearDrag, persist, sort],
+  );
+
+  const handleKeyboardMove = useCallback(
+    (todo: Todo, direction: -1 | 1) => {
+      if (sort !== 'manual') return;
+      const index = visibleTodos.findIndex(({ id }) => id === todo.id);
+      const target = visibleTodos[index + direction];
+      if (target) persist(reorderTodos(todosRef.current, todo.id, target.id));
+    },
+    [persist, sort, visibleTodos],
+  );
 
   return (
-    <AppShell header={{ height: 72 }} padding={0}>
-      <AppShell.Header className="app-header">
-        <Group h="100%" justify="space-between" px={{ base: 14, sm: 24 }}>
-          <Group gap="sm" className="brand-lockup">
-            <motion.div
-              initial={{ rotate: -12, scale: 0.9 }}
-              animate={{ rotate: 0, scale: 1 }}
-              transition={{ type: 'spring' }}
+    <div className="app-shell">
+      <header className="app-header">
+        <div className="header-inner">
+          <div className="brand-lockup">
+            <AuroraMark />
+            <h1 className="brand-name">Aurora</h1>
+          </div>
+          <div className="header-actions">
+            <button
+              className="icon-button"
+              type="button"
+              aria-label="Toggle color scheme"
+              title="Toggle color scheme"
+              onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
             >
-              <AuroraMark />
-            </motion.div>
-            <Title order={1} className="brand-name">
-              Aurora
-            </Title>
-          </Group>
-          <Group gap="xs">
-            <Tooltip label="Toggle color scheme">
-              <ActionIcon
-                variant="subtle"
-                size="lg"
-                aria-label="Toggle color scheme"
-                onClick={() => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark')}
-              >
-                {colorScheme === 'dark' ? <IconSun size={19} /> : <IconMoon size={19} />}
-              </ActionIcon>
-            </Tooltip>
-            <Button className="new-task-button" leftSection={<IconPlus size={18} />} onClick={modal.open}>
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+            </button>
+            <button className="primary-button" type="button" onClick={() => setModalOpen(true)}>
+              <Icon name="add" />
               New task
-            </Button>
-          </Group>
-        </Group>
-      </AppShell.Header>
+            </button>
+          </div>
+        </div>
+      </header>
 
-      <AppShell.Main>
-        <Box className="workspace">
-          <motion.section
-            className="focus-header"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
-          >
-            <Box>
-              <Text className="section-label">Your tasks</Text>
-              <Title order={2} className="focus-title">
-                Tasks, clearly.
-              </Title>
-            </Box>
-            <Box className="progress-copy" aria-label={`${progress}% complete`}>
-              <Text fw={800}>{progress}%</Text>
-              <Text size="xs" c="var(--aurora-muted)">
-                complete
-              </Text>
-            </Box>
-          </motion.section>
-          <Box
-            className="progress-line"
-            role="progressbar"
-            aria-label="Task completion"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress}
-          >
-            <Box className="progress-fill" style={{ width: `${progress}%` }} />
-          </Box>
-
-          <Box className="toolbar">
-            <Group grow align="end" className="toolbar-row">
-              <TextInput
-                ref={searchRef}
-                label="Search"
-                leftSection={<IconSearch size={17} />}
-                placeholder="Search tasks"
-                value={query}
-                onChange={(event) => {
-                  const value = event.currentTarget.value;
-                  startTransition(() => setQuery(value));
-                }}
-              />
-              <NativeSelect
-                label="Sort"
-                leftSection={<IconArrowsSort size={17} />}
-                data={sorts}
+      <main className="workspace">
+        <p className="visually-hidden">A local-first task manager with search, filtering, and manual drag ordering.</p>
+        <section className="toolbar" aria-label="Task controls">
+          <div className="toolbar-fields">
+            <label className="field compact-field search-field">
+              <span>Search</span>
+              <span className="input-with-icon">
+                <Icon name="search" />
+                <input
+                  ref={searchRef}
+                  value={query}
+                  placeholder="Search tasks"
+                  onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    startTransition(() => setQuery(value));
+                  }}
+                />
+              </span>
+            </label>
+            <label className="field compact-field sort-field">
+              <span>Sort</span>
+              <select
                 value={sort}
                 onChange={(event) => {
                   const nextSort = sorts.find((option) => option === event.currentTarget.value);
                   if (nextSort) setSort(nextSort);
                 }}
-              />
-            </Group>
-            <SegmentedControl
-              aria-label="Task status filter"
-              fullWidth
-              value={filter}
-              onChange={(value) => {
-                const nextFilter = filters.find((option) => option === value);
-                if (nextFilter) setFilter(nextFilter);
-              }}
-              data={filters.map((value) => ({ label: value[0]?.toUpperCase() + value.slice(1), value }))}
-            />
-          </Box>
+              >
+                <option value="manual">Manual</option>
+                <option value="due">Due</option>
+                <option value="priority">Priority</option>
+              </select>
+            </label>
+          </div>
+          <fieldset className="status-filter" aria-label="Task status filter">
+            <legend className="visually-hidden">Task status</legend>
+            {filters.map((value) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="status"
+                  value={value}
+                  checked={filter === value}
+                  onChange={() => setFilter(value)}
+                />
+                <span className="filter-option">{value[0]?.toUpperCase() + value.slice(1)}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="progress-summary">
+            <span>{progress}% complete</span>
+            <div
+              className="progress-line"
+              role="progressbar"
+              aria-label="Task completion"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+            >
+              <div className="progress-fill" style={{ width: `${progress}%` }} />
+            </div>
+          </div>
+        </section>
 
-          {todosQuery.isPending && (
-            <Center py={80}>
-              <Loader />
-            </Center>
-          )}
-          {!todosQuery.isPending && todos.length > 0 && (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-              <SortableContext items={todos.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
-                <Stack gap={3} className="todo-list">
-                  {todos.map((todo) => (
-                    <TodoCard
-                      key={todo.id}
-                      todo={todo}
-                      onToggle={() =>
-                        persist(patchTodo(todosQuery.data ?? [], todo.id, { completed: !todo.completed }))
-                      }
-                      onDelete={() => persist((todosQuery.data ?? []).filter(({ id }) => id !== todo.id))}
-                    />
-                  ))}
-                </Stack>
-              </SortableContext>
-            </DndContext>
-          )}
-          {!todosQuery.isPending && todos.length === 0 && (
-            <Center py={80}>
-              <Stack align="center" gap="xs">
-                <IconCheck size={30} aria-hidden="true" />
-                <Title order={3}>No tasks here</Title>
-                <Text c="var(--aurora-muted)">Change the filter or add a task.</Text>
-              </Stack>
-            </Center>
-          )}
-        </Box>
-      </AppShell.Main>
-      <Modal opened={opened} onClose={modal.close} title="Add a task" centered radius="lg">
-        <TodoForm onSubmit={addTodo} />
-      </Modal>
-    </AppShell>
+        {todos === null && (
+          <div className="loading-state" role="status">
+            Loading tasks…
+          </div>
+        )}
+
+        {todos !== null && visibleTodos.length > 0 && (
+          <div className="todo-list">
+            {visibleTodos.map((todo) => (
+              <SortableTodo
+                key={todo.id}
+                todo={todo}
+                disabled={sort !== 'manual'}
+                isDragging={dragPreview?.todo.id === todo.id}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={(event) => finishDrag(event, true)}
+                onPointerCancel={(event) => finishDrag(event, false)}
+                onKeyboardMove={handleKeyboardMove}
+                onToggle={() => persist(patchTodo(todosRef.current, todo.id, { completed: !todo.completed }))}
+                onDelete={() => persist(todosRef.current.filter(({ id }) => id !== todo.id))}
+              />
+            ))}
+          </div>
+        )}
+
+        {dragPreview && <DragPreview state={dragPreview} previewRef={dragPreviewRef} />}
+
+        {todos !== null && visibleTodos.length === 0 && (
+          <section className="empty-state">
+            <span className="empty-icon">
+              <Icon name="check" />
+            </span>
+            <h2>No tasks here</h2>
+            <p>Change the filter or add a task.</p>
+          </section>
+        )}
+      </main>
+
+      {modalOpen && (
+        <div className="modal-backdrop">
+          <section className="modal" role="dialog" aria-modal="true" aria-labelledby="task-dialog-title">
+            <div className="modal-header">
+              <h2 id="task-dialog-title">Add a task</h2>
+              <button
+                className="icon-button"
+                type="button"
+                aria-label="Close dialog"
+                onClick={() => setModalOpen(false)}
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+            <TodoForm onSubmit={addTodo} />
+          </section>
+        </div>
+      )}
+
+      {notice && (
+        <div className={`notice ${notice.tone}`} role={notice.tone === 'error' ? 'alert' : 'status'}>
+          {notice.title && <strong>{notice.title}</strong>}
+          <span className="notice-message">{notice.message}</span>
+          <button type="button" aria-label="Dismiss notification" onClick={() => setNotice(null)}>
+            <Icon name="close" />
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
