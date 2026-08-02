@@ -1,4 +1,11 @@
 :root {
+  --aurora-ink: #18342f;
+  --aurora-moss: #287b68;
+  --aurora-sun: #ff6b35;
+  --aurora-wash: #f4f1e8;
+  --aurora-line: rgb(24 52 47 / 10%);
+
+  font-family: 'Manrope Variable', sans-serif;
   font-synthesis: none;
   text-rendering: optimizelegibility;
 }
@@ -8,77 +15,128 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(circle at 15% 0%, rgb(124 58 237 / 12%), transparent 32rem),
-    radial-gradient(circle at 85% 20%, rgb(6 182 212 / 10%), transparent 26rem), var(--mantine-color-body);
+    linear-gradient(115deg, rgb(255 107 53 / 8%), transparent 35%),
+    radial-gradient(circle at 85% 8%, rgb(52 168 139 / 14%), transparent 30rem),
+    repeating-linear-gradient(90deg, transparent 0 63px, rgb(24 52 47 / 2.5%) 64px 65px), var(--mantine-color-body);
 }
 
-.glass-header {
-  border-bottom: 1px solid var(--mantine-color-default-border);
-  background: color-mix(in srgb, var(--mantine-color-body) 82%, transparent);
+.app-header {
+  border: 0;
+  background: color-mix(in srgb, var(--mantine-color-body) 86%, transparent);
   backdrop-filter: blur(18px);
 }
 
-.hero {
-  position: relative;
-  overflow: hidden;
-  margin-top: 1.25rem;
-  border: 1px solid color-mix(in srgb, var(--mantine-color-violet-5) 28%, transparent);
-  background: linear-gradient(135deg, rgb(124 58 237 / 12%), rgb(6 182 212 / 7%)), var(--mantine-color-body);
-  box-shadow: 0 24px 80px rgb(30 20 70 / 10%);
+.brand-lockup {
+  min-width: 0;
 }
 
-.hero::after {
-  position: absolute;
-  width: 14rem;
-  height: 14rem;
-  border-radius: 50%;
-  background: rgb(124 58 237 / 12%);
-  content: '';
-  filter: blur(40px);
-  inset: -8rem -5rem auto auto;
-  pointer-events: none;
+.aurora-mark {
+  display: block;
+  width: 42px;
+  height: 42px;
+  filter: drop-shadow(0 8px 12px rgb(24 52 47 / 16%));
 }
 
-.eyebrow {
-  color: var(--mantine-color-violet-5);
+.brand-name {
+  color: light-dark(var(--aurora-ink), #f2f0e8);
+  font-family: 'Fraunces Variable', serif;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-variation-settings:
+    'SOFT' 70,
+    'WONK' 1;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.workspace {
+  width: min(100%, 980px);
+  margin-inline: auto;
+}
+
+.focus-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  min-height: 190px;
+  padding: 2.4rem 1.5rem 1.25rem;
+  background: linear-gradient(115deg, rgb(255 107 53 / 14%), rgb(246 196 83 / 6%) 46%, rgb(52 168 139 / 15%));
+}
+
+.section-label {
+  color: var(--aurora-moss);
+  font-size: 0.72rem;
+  font-weight: 800;
   letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-.hero-title {
-  max-width: 38rem;
-  margin-block: 0.35rem 0.6rem;
-  font-size: clamp(2rem, 6vw, 3.25rem);
-  letter-spacing: -0.05em;
-  line-height: 1.02;
+.focus-title {
+  margin-top: 0.25rem;
+  color: light-dark(var(--aurora-ink), #f2f0e8);
+  font-family: 'Fraunces Variable', serif;
+  font-size: clamp(2.35rem, 7vw, 4.8rem);
+  font-variation-settings:
+    'SOFT' 85,
+    'WONK' 1;
+  letter-spacing: -0.065em;
+  line-height: 0.96;
+}
+
+.progress-copy {
+  text-align: right;
+}
+
+.progress-copy > :first-child {
+  font-size: 1.5rem;
+}
+
+.progress-line {
+  height: 4px;
+  background: rgb(24 52 47 / 8%);
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--aurora-sun), var(--aurora-moss));
+  transition: width 280ms ease;
 }
 
 .toolbar {
-  background: color-mix(in srgb, var(--mantine-color-body) 88%, transparent);
-  backdrop-filter: blur(10px);
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: color-mix(in srgb, var(--mantine-color-body) 91%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.todo-list {
+  padding-bottom: 1rem;
 }
 
 .todo-card {
-  background: color-mix(in srgb, var(--mantine-color-body) 94%, var(--mantine-color-violet-0));
-  box-shadow: 0 8px 28px rgb(30 20 70 / 5%);
+  padding: 0.85rem 1rem;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--mantine-color-body) 94%, var(--aurora-wash));
+  box-shadow: none;
   transition:
+    background 160ms ease,
     opacity 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease;
+    transform 160ms ease;
 }
 
 .todo-card:hover {
-  border-color: color-mix(in srgb, var(--mantine-color-violet-5) 45%, transparent);
-  box-shadow: 0 14px 38px rgb(30 20 70 / 9%);
+  background: color-mix(in srgb, var(--mantine-color-body) 84%, var(--aurora-wash));
 }
 
 .todo-card.dragging {
   z-index: 10;
-  opacity: 0.75;
-  box-shadow: 0 24px 70px rgb(30 20 70 / 24%);
+  opacity: 0.74;
+  box-shadow: 0 20px 55px rgb(24 52 47 / 18%);
 }
 
 .todo-card.completed {
-  opacity: 0.68;
+  opacity: 0.6;
 }
 
 .todo-card.completed .todo-title {
@@ -100,16 +158,21 @@ body {
 }
 
 @media (width <= 48em) {
-  .hero {
-    padding: 1.25rem;
+  .focus-header {
+    min-height: 160px;
+    padding: 1.8rem 1rem 1rem;
   }
 
-  .hero .mantine-Group-root {
-    align-items: flex-start;
+  .toolbar-row {
+    align-items: stretch;
     flex-direction: column;
   }
 
-  .hero .mantine-RingProgress-root {
-    align-self: center;
+  .toolbar-row > * {
+    width: 100%;
+  }
+
+  .todo-card {
+    padding-inline: 0.55rem;
   }
 }

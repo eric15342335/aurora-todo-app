@@ -6,20 +6,24 @@
   "words": [
     "clsx",
     "depcruise",
+    "fontsource",
+    "Fraunces",
+    "fraunces",
+    "indexeddb",
     "localforage",
     "Mantine",
     "nanoid",
+    "networkidle",
     "oxlint",
+    "oxlintrc",
     "stylelint",
+    "Tabler",
     "tanstack",
     "todos",
-    "zustand",
-    "Tabler",
     "tsgolint",
-    "oxlintrc",
-    "writng",
     "Vite",
-    "indexeddb",
-    "WCAG"
+    "WCAG",
+    "writng",
+    "zustand"
   ]
 }

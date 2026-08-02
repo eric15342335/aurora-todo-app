@@ -21,23 +21,18 @@ import {
   Badge,
   Box,
   Button,
-  Card,
   Center,
   Checkbox,
-  Container,
   Group,
   Loader,
   Modal,
   NativeSelect,
-  Progress,
-  RingProgress,
   SegmentedControl,
   Stack,
   TagsInput,
   Text,
   Textarea,
   TextInput,
-  ThemeIcon,
   Title,
   Tooltip,
   useMantineColorScheme,
@@ -53,7 +48,6 @@ import {
   IconMoon,
   IconPlus,
   IconSearch,
-  IconSparkles,
   IconSun,
   IconTrash,
 } from '@tabler/icons-react';
@@ -63,7 +57,7 @@ import clsx from 'clsx';
 import dayjs from 'dayjs';
 import { motion } from 'motion/react';
 import { nanoid } from 'nanoid';
-import { useMemo, useRef } from 'react';
+import { useDeferredValue, useMemo, useRef, startTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { todoRepository } from './storage';
@@ -83,6 +77,30 @@ import {
 import { useUiStore } from './ui-store';
 
 const queryKey = ['todos'] as const;
+
+function AuroraMark() {
+  return (
+    <svg className="aurora-mark" viewBox="0 0 48 48" role="img" aria-label="Aurora logo">
+      <defs>
+        <linearGradient id="aurora-a" x1="5" y1="42" x2="43" y2="4" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#ff6b35" />
+          <stop offset="0.48" stopColor="#f6c453" />
+          <stop offset="1" stopColor="#34a88b" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M7 35.5C13.5 31 14.7 16 24 8c1.5 8.4 5.6 13.2 17 15.4-8.8 2.4-13.9 7.4-15.4 16.6-4.2-7-9.3-8.5-18.6-4.5Z"
+        fill="url(#aurora-a)"
+      />
+      <path
+        d="M13 34.8c7.4-4.5 8.5-12.6 10.7-19.1 1.7 7.9 5.3 10.2 11.7 11.8-5.8 2-8.6 4.8-10.1 9.9-3.2-4-6.7-4.9-12.3-2.6Z"
+        fill="white"
+        fillOpacity="0.88"
+      />
+      <circle cx="35.5" cy="10.5" r="3.5" fill="#ff6b35" />
+    </svg>
+  );
+}
 
 interface TodoFormProps {
   readonly onSubmit: (draft: TodoDraft) => void;
@@ -166,7 +184,7 @@ function TodoCard({ todo, onToggle, onDelete }: TodoCardProps) {
 
   return (
     <motion.div layout ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}>
-      <Card className={clsx('todo-card', { dragging: isDragging, completed: todo.completed })} withBorder radius="lg">
+      <Box className={clsx('todo-card', { dragging: isDragging, completed: todo.completed })}>
         <Group wrap="nowrap" align="flex-start">
           <Tooltip label="Drag to reorder">
             <ActionIcon
@@ -215,13 +233,13 @@ function TodoCard({ todo, onToggle, onDelete }: TodoCardProps) {
             </ActionIcon>
           </Tooltip>
         </Group>
-      </Card>
+      </Box>
     </motion.div>
   );
 }
 
 export function App() {
-  useDocumentTitle('Aurora · Focus beautifully');
+  useDocumentTitle('Aurora · Tasks, clearly');
   const queryClient = useQueryClient();
   const [opened, modal] = useDisclosure(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -242,9 +260,10 @@ export function App() {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
+  const deferredQuery = useDeferredValue(query);
   const todos = useMemo(
-    () => selectTodos(todosQuery.data ?? [], query, filter, sort),
-    [filter, query, sort, todosQuery.data],
+    () => selectTodos(todosQuery.data ?? [], deferredQuery, filter, sort),
+    [deferredQuery, filter, sort, todosQuery.data],
   );
   const progress = getProgress(todosQuery.data ?? []);
   const sensors = useSensors(
@@ -273,7 +292,7 @@ export function App() {
     };
     persist([...current, todo]);
     modal.close();
-    notifications.show({ icon: <IconCheck size={16} />, message: 'Task added to your orbit.' });
+    notifications.show({ icon: <IconCheck size={16} />, message: 'Task added.' });
   };
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (over && active.id !== over.id && sort === 'manual') {
@@ -282,103 +301,105 @@ export function App() {
   };
 
   return (
-    <AppShell header={{ height: 72 }} padding="md">
-      <AppShell.Header className="glass-header">
-        <Container size="md" h="100%">
-          <Group h="100%" justify="space-between">
-            <Group gap="sm">
-              <ThemeIcon size="lg" radius="md" variant="gradient" gradient={{ from: 'violet', to: 'cyan' }}>
-                <IconSparkles size={21} />
-              </ThemeIcon>
-              <Box>
-                <Title order={3}>Aurora</Title>
-                <Text size="xs" c="dimmed">
-                  Focus beautifully
-                </Text>
-              </Box>
-            </Group>
-            <Group>
-              <Tooltip label="Toggle color scheme">
-                <ActionIcon
-                  variant="light"
-                  size="lg"
-                  aria-label="Toggle color scheme"
-                  onClick={() => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark')}
-                >
-                  {colorScheme === 'dark' ? <IconSun size={19} /> : <IconMoon size={19} />}
-                </ActionIcon>
-              </Tooltip>
-              <Button leftSection={<IconPlus size={18} />} onClick={modal.open}>
-                New task
-              </Button>
-            </Group>
+    <AppShell header={{ height: 72 }} padding={0}>
+      <AppShell.Header className="app-header">
+        <Group h="100%" justify="space-between" px={{ base: 14, sm: 24 }}>
+          <Group gap="sm" className="brand-lockup">
+            <motion.div
+              initial={{ rotate: -12, scale: 0.9 }}
+              animate={{ rotate: 0, scale: 1 }}
+              transition={{ type: 'spring' }}
+            >
+              <AuroraMark />
+            </motion.div>
+            <Title order={1} className="brand-name">
+              Aurora
+            </Title>
           </Group>
-        </Container>
+          <Group gap="xs">
+            <Tooltip label="Toggle color scheme">
+              <ActionIcon
+                variant="subtle"
+                size="lg"
+                aria-label="Toggle color scheme"
+                onClick={() => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark')}
+              >
+                {colorScheme === 'dark' ? <IconSun size={19} /> : <IconMoon size={19} />}
+              </ActionIcon>
+            </Tooltip>
+            <Button leftSection={<IconPlus size={18} />} onClick={modal.open}>
+              New task
+            </Button>
+          </Group>
+        </Group>
       </AppShell.Header>
 
       <AppShell.Main>
-        <Container size="md">
-          <Card className="hero" radius="xl" p="xl">
-            <Group justify="space-between" align="center">
-              <Box>
-                <Text tt="uppercase" fw={800} size="xs" className="eyebrow">
-                  Today’s constellation
-                </Text>
-                <Title order={1} className="hero-title">
-                  Make space for what matters.
-                </Title>
-                <Text c="dimmed" maw={520}>
-                  A local-first task cockpit with zero accounts, zero tracking, and an unreasonable amount of
-                  engineering.
-                </Text>
-              </Box>
-              <RingProgress
-                size={116}
-                thickness={10}
-                sections={[{ value: progress, color: 'violet' }]}
-                label={
-                  <Center>
-                    <Text fw={800}>{progress}%</Text>
-                  </Center>
-                }
+        <Box className="workspace">
+          <motion.section
+            className="focus-header"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+          >
+            <Box>
+              <Text className="section-label">Your tasks</Text>
+              <Title order={2} className="focus-title">
+                Make today lighter.
+              </Title>
+            </Box>
+            <Box className="progress-copy" aria-label={`${progress}% complete`}>
+              <Text fw={800}>{progress}%</Text>
+              <Text size="xs" c="dimmed">
+                complete
+              </Text>
+            </Box>
+          </motion.section>
+          <Box
+            className="progress-line"
+            role="progressbar"
+            aria-label="Task completion"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+          >
+            <Box className="progress-fill" style={{ width: `${progress}%` }} />
+          </Box>
+
+          <Box className="toolbar">
+            <Group grow align="end" className="toolbar-row">
+              <TextInput
+                ref={searchRef}
+                label="Search"
+                leftSection={<IconSearch size={17} />}
+                placeholder="Search tasks"
+                value={query}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  startTransition(() => setQuery(value));
+                }}
+              />
+              <NativeSelect
+                label="Sort"
+                leftSection={<IconArrowsSort size={17} />}
+                data={sorts}
+                value={sort}
+                onChange={(event) => {
+                  const nextSort = sorts.find((option) => option === event.currentTarget.value);
+                  if (nextSort) setSort(nextSort);
+                }}
               />
             </Group>
-            <Progress value={progress} mt="lg" radius="xl" aria-label={`${progress}% complete`} />
-          </Card>
-
-          <Card withBorder radius="xl" p="md" my="lg" className="toolbar">
-            <Stack gap="sm">
-              <Group grow align="end">
-                <TextInput
-                  ref={searchRef}
-                  label="Search"
-                  leftSection={<IconSearch size={17} />}
-                  placeholder="Press ⌘K"
-                  value={query}
-                  onChange={(event) => setQuery(event.currentTarget.value)}
-                />
-                <NativeSelect
-                  label="Sort"
-                  leftSection={<IconArrowsSort size={17} />}
-                  data={sorts}
-                  value={sort}
-                  onChange={(event) => {
-                    const nextSort = sorts.find((option) => option === event.currentTarget.value);
-                    if (nextSort) setSort(nextSort);
-                  }}
-                />
-              </Group>
-              <SegmentedControl
-                fullWidth
-                value={filter}
-                onChange={(value) => {
-                  const nextFilter = filters.find((option) => option === value);
-                  if (nextFilter) setFilter(nextFilter);
-                }}
-                data={filters.map((value) => ({ label: value[0]?.toUpperCase() + value.slice(1), value }))}
-              />
-            </Stack>
-          </Card>
+            <SegmentedControl
+              fullWidth
+              value={filter}
+              onChange={(value) => {
+                const nextFilter = filters.find((option) => option === value);
+                if (nextFilter) setFilter(nextFilter);
+              }}
+              data={filters.map((value) => ({ label: value[0]?.toUpperCase() + value.slice(1), value }))}
+            />
+          </Box>
 
           {todosQuery.isPending && (
             <Center py={80}>
@@ -388,7 +409,7 @@ export function App() {
           {!todosQuery.isPending && todos.length > 0 && (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
               <SortableContext items={todos.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
-                <Stack gap="sm">
+                <Stack gap={3} className="todo-list">
                   {todos.map((todo) => (
                     <TodoCard
                       key={todo.id}
@@ -406,17 +427,14 @@ export function App() {
           {!todosQuery.isPending && todos.length === 0 && (
             <Center py={80}>
               <Stack align="center" gap="xs">
-                <ThemeIcon size={52} radius="xl" variant="light">
-                  <IconCheck size={28} />
-                </ThemeIcon>
-                <Title order={3}>Nothing in this orbit</Title>
-                <Text c="dimmed">Try another filter or create a task.</Text>
+                <IconCheck size={30} aria-hidden="true" />
+                <Title order={3}>No tasks here</Title>
+                <Text c="dimmed">Change the filter or add a task.</Text>
               </Stack>
             </Center>
           )}
-        </Container>
+        </Box>
       </AppShell.Main>
-
       <Modal opened={opened} onClose={modal.close} title="Add a task" centered radius="lg">
         <TodoForm onSubmit={addTodo} />
       </Modal>

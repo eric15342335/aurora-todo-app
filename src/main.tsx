@@ -1,4 +1,6 @@
 import '@mantine/core/styles.css';
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/fraunces';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
 import './index.css';
