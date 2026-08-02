@@ -43,6 +43,39 @@ test('keeps the custom heading font stable and removes the large banner', async 
   await expect(page.locator('.progress-summary')).toBeVisible();
 });
 
+test('provides accessible project links and a downloadable source archive', async ({ page }) => {
+  const github = page.getByRole('link', { name: 'View eric15342335 on GitHub' });
+  const openAi = page.getByRole('link', { name: 'Read the GPT-5.6 Sol release on OpenAI' });
+  const source = page.getByRole('link', { name: 'Download Aurora source code' });
+
+  await expect(github).toHaveAttribute('href', 'https://github.com/eric15342335');
+  await expect(github).toHaveAttribute('target', '_blank');
+  await expect(github).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(openAi).toHaveAttribute('href', 'https://openai.com/index/gpt-5-6/');
+  await expect(openAi).toHaveAttribute('target', '_blank');
+  await expect(openAi).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(source).toHaveAttribute('href', '/aurora-todo-source.zip');
+  await expect(source).toHaveAttribute('download', 'aurora-todo-source.zip');
+
+  const archive = await page.request.get('/aurora-todo-source.zip');
+  expect(archive.ok()).toBe(true);
+  expect(archive.headers()['content-type']).toContain('application/zip');
+  const archiveBody = await archive.body();
+  expect(archiveBody.byteLength).toBeGreaterThan(10_000);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(github).toBeVisible();
+  await expect(openAi).toBeVisible();
+  await expect(source).toBeVisible();
+  await expect(page.getByRole('button', { name: /Switch to (?:light|dark) theme/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New task' })).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test('uses a button-based due-date picker without a text input', async ({ page }) => {
   await page.getByRole('button', { name: 'New task' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add a task' });

@@ -42,7 +42,10 @@ import { useDisclosure, useDocumentTitle, useHotkeys } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import {
   IconArrowsSort,
+  IconBrandGithub,
+  IconBrandOpenai,
   IconCheck,
+  IconCode,
   IconGripVertical,
   IconMoon,
   IconPlus,
@@ -71,6 +74,10 @@ import {
 } from './todos';
 
 const TodoForm = lazy(() => import('./todo-form'));
+
+const githubProfileUrl = 'https://github.com/eric15342335';
+const openAiReleaseUrl = 'https://openai.com/index/gpt-5-6/';
+const sourceArchivePath = '/aurora-todo-source.zip';
 
 function AuroraMark() {
   return (
@@ -380,10 +387,51 @@ export function App() {
               Aurora
             </Title>
           </Group>
-          <Group gap="xs">
+          <Group gap="xs" className="header-actions">
+            <Tooltip label="View eric15342335 on GitHub">
+              <ActionIcon
+                className="header-action"
+                component="a"
+                href={githubProfileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="subtle"
+                size="lg"
+                aria-label="View eric15342335 on GitHub"
+              >
+                <IconBrandGithub size={20} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="Read the GPT-5.6 Sol release on OpenAI">
+              <ActionIcon
+                className="header-action"
+                component="a"
+                href={openAiReleaseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="subtle"
+                size="lg"
+                aria-label="Read the GPT-5.6 Sol release on OpenAI"
+              >
+                <IconBrandOpenai size={20} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="Download Aurora source code">
+              <ActionIcon
+                className="header-action"
+                component="a"
+                href={sourceArchivePath}
+                download="aurora-todo-source.zip"
+                variant="subtle"
+                size="lg"
+                aria-label="Download Aurora source code"
+              >
+                <IconCode size={20} />
+              </ActionIcon>
+            </Tooltip>
             <Tooltip label={`Switch to ${computedColorScheme === 'dark' ? 'light' : 'dark'} theme`}>
               <ActionIcon
-                className="theme-toggle"
+                className="header-action theme-toggle"
                 variant="subtle"
                 size="lg"
                 aria-label={`Switch to ${computedColorScheme === 'dark' ? 'light' : 'dark'} theme`}
@@ -395,7 +443,9 @@ export function App() {
             </Tooltip>
             <Button
               className="new-task-button"
+              classNames={{ label: 'new-task-button-label', section: 'new-task-button-section' }}
               leftSection={<IconPlus size={18} />}
+              aria-label="New task"
               disabled={isPending}
               onClick={modal.open}
             >

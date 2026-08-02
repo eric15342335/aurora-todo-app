@@ -6,8 +6,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "tsc -b && vite build",
-    "clean": "rimraf coverage dist",
+    "build": "tsc -b && node scripts/build-source-archive.mjs && vite build",
+    "clean": "rimraf coverage dist public/aurora-todo-source.zip",
     "dev": "vite",
     "format": "prettier --write . && biome format --write src",
     "format:check": "prettier --check . && biome check src",
@@ -78,6 +78,7 @@
     "eslint-plugin-testing-library": "^7.16.2",
     "eslint-plugin-unicorn": "^61.0.2",
     "fake-indexeddb": "^6.2.5",
+    "fflate": "^0.8.3",
     "globals": "^17.8.0",
     "jsdom": "^30.0.1",
     "knip": "^6.31.0",
