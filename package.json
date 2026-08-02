@@ -20,7 +20,8 @@
     "lint:oxlint": "oxlint --deny-warnings src e2e playwright.config.ts",
     "lint:spelling": "cspell --no-progress --no-summary .",
     "lint:style": "stylelint 'src/**/*.css'",
-    "preview": "vite preview",
+    "preview": "run-s build preview:dist",
+    "preview:dist": "vite preview",
     "smoke": "node scripts/smoke.mjs",
     "test": "vitest run",
     "test:browser": "run-s build test:browser:run",
@@ -43,17 +44,13 @@
     "@mantine/hooks": "^9.5.0",
     "@mantine/notifications": "^9.5.0",
     "@tabler/icons-react": "^3.46.0",
-    "@tanstack/react-query": "^5.101.4",
     "dayjs": "^1.11.21",
-    "fuse.js": "^7.5.0",
     "localforage": "^1.10.0",
-    "motion": "^12.43.0",
     "nanoid": "^6.0.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-hook-form": "^7.84.0",
-    "zod": "^4.4.3",
-    "zustand": "^5.0.14"
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.6",

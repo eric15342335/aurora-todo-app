@@ -43,6 +43,20 @@ test('keeps the custom heading font stable and removes the large banner', async 
   await expect(page.locator('.progress-summary')).toBeVisible();
 });
 
+test('uses a button-based due-date picker without a text input', async ({ page }) => {
+  await page.getByRole('button', { name: 'New task' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a task' });
+  const dueDate = dialog.getByRole('button', { name: 'Due date', exact: true });
+
+  await expect(dueDate).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'Due date', exact: true })).toHaveCount(0);
+  await dueDate.focus();
+  await expect(dueDate).toBeFocused();
+  expect(await dueDate.evaluate((element) => element.tagName)).toBe('BUTTON');
+  await dueDate.click();
+  await expect(page.getByRole('dialog').filter({ hasText: /August 2026/ })).toBeVisible();
+});
+
 test('keeps the task dialog inside the viewport', async ({ page }) => {
   await page.getByRole('button', { name: 'New task' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add a task' });

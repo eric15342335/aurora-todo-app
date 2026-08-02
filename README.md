@@ -27,15 +27,15 @@ npm run build
 npm run preview
 ```
 
-The optimized static application is written to `dist/`. The production bundle retains the React, Mantine, Motion, React Query, Zustand, and dnd-kit interface stack and generates the installable service worker and manifest.
+The optimized, minified static application is written to `dist/`. The task form, calendar, and validation code are loaded only when the dialog opens, and the build generates the installable service worker and manifest. `npm run preview` always rebuilds before serving `dist/`.
 
 ## Architecture
 
-The UI is built with React and Mantine, with Motion animations, Tabler icons, bundled Manrope and Source Serif 4 variable fonts, React Query persistence state, and Zustand view controls. The fonts are limited to the Latin subsets used by the interface and preloaded to prevent heading swaps and cumulative layout shift.
+The UI is built with React and Mantine, with Tabler icons and bundled Manrope and Source Serif 4 variable fonts. Task and view state use focused React state, while persistence remains isolated behind the IndexedDB repository. The fonts are limited to the Latin subsets used by the interface and preloaded to minimize heading swaps and cumulative layout shift.
 
 Manual sorting remains on dnd-kit. To keep dragging responsive, each sortable item is a lightweight transform wrapper around a memoized Mantine card body, drop targets are measured before movement, and a small compositor-backed overlay follows the pointer or touch. The task data is persisted only when the drop completes, while dnd-kit keyboard sorting remains available.
 
-Storage and validation remain separate from the UI. IndexedDB persistence is handled through LocalForage, task data is validated with Zod, and search uses Fuse.js.
+Storage and validation remain separate from the UI. IndexedDB persistence is handled through LocalForage, persisted records use a lightweight typed guard, form input is validated with lazy-loaded Zod, and search uses a small deterministic typo-tolerant matcher.
 
 ## Quality checks
 

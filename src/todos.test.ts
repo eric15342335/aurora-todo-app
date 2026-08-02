@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTodo, getProgress, patchTodo, reorderTodos, selectTodos, type Todo, todoDraftSchema } from './todos';
+import { todoDraftSchema } from './todo-draft';
+import { createTodo, getProgress, parseTodos, patchTodo, reorderTodos, selectTodos, type Todo } from './todos';
 
 const makeTodo = (overrides: Partial<Todo> = {}): Todo => ({
   id: 'task',
@@ -91,6 +92,31 @@ describe('createTodo', () => {
   });
 });
 
+describe('parseTodos', () => {
+  it('accepts valid task lists and rejects non-lists', () => {
+    expect(parseTodos(todos)).toBe(todos);
+    expect(parseTodos(null)).toBeNull();
+  });
+
+  it.each([
+    ['record', null],
+    ['id', { ...todos[0], id: 42 }],
+    ['title', { ...todos[0], title: 42 }],
+    ['notes', { ...todos[0], notes: 42 }],
+    ['priority type', { ...todos[0], priority: 42 }],
+    ['priority value', { ...todos[0], priority: 'urgent' }],
+    ['due date', { ...todos[0], dueAt: 42 }],
+    ['tags collection', { ...todos[0], tags: 'release' }],
+    ['tag value', { ...todos[0], tags: [42] }],
+    ['completed', { ...todos[0], completed: 'yes' }],
+    ['created date', { ...todos[0], createdAt: 42 }],
+    ['order type', { ...todos[0], order: 'first' }],
+    ['finite order', { ...todos[0], order: Number.NaN }],
+  ])('rejects a malformed %s field', (_field, todo) => {
+    expect(parseTodos([todo])).toBeNull();
+  });
+});
+
 describe('selectTodos', () => {
   it('preserves manual order without mutating the source list', () => {
     const selected = selectTodos(todos, '', 'all', 'manual');
@@ -103,8 +129,17 @@ describe('selectTodos', () => {
     ['writng', ['write']],
     ['document api', ['write']],
     ['critcal path', ['fix']],
+    ['bok', ['book']],
+    ['releases', ['fix', 'write']],
+    ['!!!', ['fix', 'book', 'write']],
+    ['xxxxxxxx', []],
+    ['releaze', ['fix', 'write']],
   ])('fuzzy-searches titles, notes, and tags for %s', (query, expected) => {
     expect(selectTodos(todos, query, 'all', 'manual').map(({ id }) => id)).toEqual(expected);
+  });
+
+  it('does not match non-empty queries against empty task content', () => {
+    expect(selectTodos([makeTodo({ title: '', notes: '', tags: [] })], 'task', 'all', 'manual')).toEqual([]);
   });
 
   it('filters active and completed tasks', () => {

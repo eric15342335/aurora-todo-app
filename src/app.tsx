@@ -17,7 +17,6 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ActionIcon,
   AppShell,
@@ -32,20 +31,16 @@ import {
   NativeSelect,
   SegmentedControl,
   Stack,
-  TagsInput,
   Text,
-  Textarea,
   TextInput,
   Title,
   Tooltip,
   useMantineColorScheme,
 } from '@mantine/core';
-import { DateInput } from '@mantine/dates';
 import { useDisclosure, useDocumentTitle, useHotkeys } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import {
   IconArrowsSort,
-  IconCalendar,
   IconCheck,
   IconGripVertical,
   IconMoon,
@@ -54,32 +49,26 @@ import {
   IconSun,
   IconTrash,
 } from '@tabler/icons-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { nanoid } from 'nanoid';
-import { forwardRef, memo, startTransition, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
-import { Controller, useForm } from 'react-hook-form';
+import { lazy, memo, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
 import { todoRepository } from './storage';
+import type { TodoDraft } from './todo-draft';
 import {
   createTodo,
   filters,
   getProgress,
   patchTodo,
-  priorities,
   reorderTodos,
   selectTodos,
   sorts,
+  type Filter,
+  type Sort,
   type Todo,
-  type TodoDraft,
-  type TodoDraftInput,
-  todoDraftSchema,
 } from './todos';
-import { useUiStore } from './ui-store';
 
-const queryKey = ['todos'] as const;
+const TodoForm = lazy(() => import('./todo-form'));
 
 function AuroraMark() {
   return (
@@ -102,77 +91,6 @@ function AuroraMark() {
       />
       <circle cx="35.5" cy="10.5" r="3.5" fill="#ff6b35" />
     </svg>
-  );
-}
-
-interface TodoFormProps {
-  readonly onSubmit: (draft: TodoDraft) => void;
-}
-
-function TodoForm({ onSubmit }: TodoFormProps) {
-  const {
-    control,
-    formState: { errors },
-    handleSubmit,
-    register,
-    reset,
-  } = useForm<TodoDraftInput, unknown, TodoDraft>({
-    resolver: zodResolver(todoDraftSchema),
-    defaultValues: { title: '', notes: '', priority: 'medium', dueAt: null, tags: '' },
-  });
-
-  return (
-    <form
-      onSubmit={(event) => {
-        void handleSubmit((draft) => {
-          onSubmit(draft);
-          reset();
-        })(event);
-      }}
-    >
-      <Stack>
-        <TextInput
-          label="Task"
-          placeholder="What deserves your attention?"
-          error={errors.title?.message}
-          {...register('title')}
-        />
-        <Textarea label="Notes" placeholder="Optional context" minRows={3} {...register('notes')} />
-        <Group grow align="start">
-          <NativeSelect label="Priority" data={priorities} {...register('priority')} />
-          <Controller
-            control={control}
-            name="dueAt"
-            render={({ field }) => (
-              <DateInput
-                label="Due date"
-                error={errors.dueAt?.message}
-                clearable
-                leftSection={<IconCalendar size={16} />}
-                value={field.value}
-                onChange={field.onChange}
-              />
-            )}
-          />
-        </Group>
-        <Controller
-          control={control}
-          name="tags"
-          render={({ field }) => (
-            <TagsInput
-              label="Tags"
-              placeholder="Type and press Enter"
-              maxTags={5}
-              value={typeof field.value === 'string' ? field.value.split(',').filter(Boolean) : field.value}
-              onChange={(tags) => field.onChange(tags.join(','))}
-            />
-          )}
-        />
-        <Button type="submit" leftSection={<IconPlus size={18} />}>
-          Add task
-        </Button>
-      </Stack>
-    </form>
   );
 }
 
@@ -272,48 +190,75 @@ function TodoCard({ todo, onToggle, onDelete, disabled }: TodoCardProps) {
   );
 }
 
-interface AnimatedTodoItemProps extends TodoCardProps {
-  readonly animateLayout: boolean;
-  readonly deleting: boolean;
-  readonly reducedMotion: boolean;
-}
+type AnimatedTodoItemProps = TodoCardProps;
 
-function getTodoExitAnimation(deleting: boolean, reducedMotion: boolean) {
-  if (!deleting) return { transition: { duration: 0 } };
-  if (reducedMotion) return { opacity: 0, transition: { duration: 0.08, ease: 'easeOut' as const } };
-  return {
-    opacity: 0,
-    scale: 0.985,
-    x: 16,
-    transition: { duration: 0.2, ease: [0.4, 0, 1, 1] as const },
+function AnimatedTodoItem({ todo, onToggle, onDelete, disabled }: AnimatedTodoItemProps) {
+  const itemRef = useRef<HTMLDivElement>(null);
+  const deletionTimer = useRef<number | undefined>(undefined);
+  const deletionAnimation = useRef<Animation | null>(null);
+  const deletionCompleted = useRef(false);
+  const deleting = useRef(false);
+
+  const completeDelete = () => {
+    if (deletionCompleted.current) return;
+    deletionCompleted.current = true;
+    if (deletionTimer.current !== undefined) globalThis.clearTimeout(deletionTimer.current);
+    deletionTimer.current = undefined;
+    onDelete();
   };
-}
 
-const AnimatedTodoItem = forwardRef<HTMLDivElement, AnimatedTodoItemProps>(function AnimatedTodoItem(
-  { todo, onToggle, onDelete, disabled, animateLayout, deleting, reducedMotion },
-  ref,
-) {
-  const isPresent = useIsPresent();
-  const isDeleting = !isPresent && deleting;
-  let deleteMotion: 'dismiss' | 'fade' | 'none' = 'none';
-  if (isDeleting) deleteMotion = reducedMotion ? 'fade' : 'dismiss';
+  const requestDelete = () => {
+    const item = itemRef.current;
+    if (!item || deleting.current) return;
+    deleting.current = true;
+
+    const reducedMotion = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    item.classList.add('deleting');
+    item.dataset.deleteState = 'exiting';
+    item.dataset.deleteMotion = reducedMotion ? 'fade' : 'dismiss';
+
+    if (typeof item.animate !== 'function') {
+      completeDelete();
+      return;
+    }
+
+    const keyframes: Keyframe[] = reducedMotion
+      ? [{ opacity: 1 }, { opacity: 0 }]
+      : [
+          { opacity: 1, transform: 'translateX(0) scale(1)' },
+          { opacity: 0, transform: 'translateX(12px) scale(0.985)' },
+        ];
+    const duration = reducedMotion ? 80 : 160;
+    const animation = item.animate(keyframes, {
+      duration,
+      easing: reducedMotion ? 'ease-out' : 'cubic-bezier(0.4, 0, 1, 1)',
+      fill: 'forwards',
+    });
+    deletionAnimation.current = animation;
+    deletionTimer.current = globalThis.setTimeout(completeDelete, duration + 60);
+    void animation.finished.then(completeDelete).catch(() => null);
+  };
+
+  useEffect(
+    () => () => {
+      if (deletionTimer.current !== undefined) globalThis.clearTimeout(deletionTimer.current);
+      deletionAnimation.current?.cancel();
+    },
+    [],
+  );
 
   return (
-    <motion.div
-      ref={ref}
-      className="todo-item-motion"
+    <div
+      ref={itemRef}
+      className="todo-item-transition"
       data-todo-motion-id={todo.id}
-      data-delete-state={isDeleting ? 'exiting' : 'present'}
-      data-delete-motion={deleteMotion}
-      layout={animateLayout && !reducedMotion ? 'position' : false}
-      animate={{ opacity: 1, scale: 1, x: 0 }}
-      exit={getTodoExitAnimation(deleting, reducedMotion)}
-      transition={{ layout: { duration: 0.2, ease: [0.2, 0, 0, 1] } }}
+      data-delete-state="present"
+      data-delete-motion="none"
     >
-      <TodoCard todo={todo} onToggle={onToggle} onDelete={onDelete} disabled={disabled} />
-    </motion.div>
+      <TodoCard todo={todo} onToggle={onToggle} onDelete={requestDelete} disabled={disabled} />
+    </div>
   );
-});
+}
 
 function TodoDragPreview({ todo }: { readonly todo: Todo }) {
   return (
@@ -333,36 +278,46 @@ function TodoDragPreview({ todo }: { readonly todo: Todo }) {
 
 export function App() {
   useDocumentTitle('Aurora Todo');
-  const queryClient = useQueryClient();
   const [opened, modal] = useDisclosure(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [deletingIds, setDeletingIds] = useState<readonly string[]>([]);
-  const reducedMotion = useReducedMotion();
+  const [storedTodos, setStoredTodos] = useState<Todo[]>([]);
+  const [isPending, setIsPending] = useState(true);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [sort, setSort] = useState<Sort>('manual');
+  const todosRef = useRef<Todo[]>([]);
+  const writeQueue = useRef<Promise<void>>(Promise.resolve());
+  const persistenceVersion = useRef(0);
   const { colorScheme, setColorScheme } = useMantineColorScheme();
-  const { query, filter, sort, setQuery, setFilter, setSort } = useUiStore();
-  const todosQuery = useQuery({ queryKey, queryFn: () => todoRepository.read() });
-  const save = useMutation({
-    mutationFn: (todos: Todo[]) => todoRepository.write(todos),
-    onMutate: async (next) => {
-      await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<Todo[]>(queryKey);
-      queryClient.setQueryData(queryKey, next);
-      return { previous };
-    },
-    onError: (_error, _next, context) => {
-      setDeletingIds([]);
-      queryClient.setQueryData(queryKey, context?.previous);
-      notifications.show({ color: 'red', title: 'Could not save', message: 'Your previous list was restored.' });
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
-  });
+
+  useEffect(() => {
+    let active = true;
+    void todoRepository
+      .read()
+      .then((loaded) => {
+        if (!active) return;
+        todosRef.current = loaded;
+        setStoredTodos(loaded);
+      })
+      .catch(() => {
+        if (!active) return;
+        notifications.show({ color: 'red', title: 'Could not load', message: 'Your task list could not be opened.' });
+      })
+      .finally(() => {
+        if (active) setIsPending(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const deferredQuery = useDeferredValue(query);
   const todos = useMemo(
-    () => selectTodos(todosQuery.data ?? [], deferredQuery, filter, sort),
-    [deferredQuery, filter, sort, todosQuery.data],
+    () => selectTodos(storedTodos, deferredQuery, filter, sort),
+    [deferredQuery, filter, sort, storedTodos],
   );
-  const progress = getProgress(todosQuery.data ?? []);
+  const progress = getProgress(storedTodos);
   const activeTodo = useMemo(() => todos.find(({ id }) => id === activeId) ?? null, [activeId, todos]);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -374,26 +329,36 @@ export function App() {
     ['mod+K', () => searchRef.current?.focus()],
   ]);
 
-  const persist = (next: Todo[]) => save.mutate(next);
+  const persist = (next: Todo[]) => {
+    const previous = todosRef.current;
+    const version = persistenceVersion.current + 1;
+    persistenceVersion.current = version;
+    todosRef.current = next;
+    setStoredTodos(next);
+
+    writeQueue.current = writeQueue.current
+      .then(async () => {
+        await todoRepository.write(next);
+      })
+      .catch(() => {
+        if (persistenceVersion.current !== version) return;
+        todosRef.current = previous;
+        setStoredTodos(previous);
+        notifications.show({ color: 'red', title: 'Could not save', message: 'Your previous list was restored.' });
+      });
+  };
   const addTodo = (draft: TodoDraft) => {
-    const current = todosQuery.data ?? [];
+    const current = todosRef.current;
     const todo = createTodo(draft, nanoid(), new Date().toISOString(), current.length);
     persist([...current, todo]);
     modal.close();
     notifications.show({ icon: <IconCheck size={16} />, message: 'Task added.' });
   };
-  const deleteTodo = (todoId: string) => {
-    flushSync(() => {
-      setDeletingIds((current) => (current.includes(todoId) ? current : [...current, todoId]));
-    });
-    const current = queryClient.getQueryData<Todo[]>(queryKey) ?? [];
-    persist(current.filter(({ id }) => id !== todoId));
-  };
   const handleDragStart = ({ active }: DragStartEvent) => setActiveId(String(active.id));
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     setActiveId(null);
     if (over && active.id !== over.id && sort === 'manual') {
-      persist(reorderTodos(todosQuery.data ?? [], String(active.id), String(over.id)));
+      persist(reorderTodos(todosRef.current, String(active.id), String(over.id)));
     }
   };
 
@@ -402,13 +367,9 @@ export function App() {
       <AppShell.Header className="app-header">
         <Group h="100%" justify="space-between" px={{ base: 14, sm: 24 }}>
           <Group gap="sm" className="brand-lockup">
-            <motion.div
-              initial={{ rotate: -12, scale: 0.9 }}
-              animate={{ rotate: 0, scale: 1 }}
-              transition={{ type: 'spring' }}
-            >
+            <div className="brand-mark-enter">
               <AuroraMark />
-            </motion.div>
+            </div>
             <Title order={1} className="brand-name">
               Aurora
             </Title>
@@ -424,7 +385,12 @@ export function App() {
                 {colorScheme === 'dark' ? <IconSun size={19} /> : <IconMoon size={19} />}
               </ActionIcon>
             </Tooltip>
-            <Button className="new-task-button" leftSection={<IconPlus size={18} />} onClick={modal.open}>
+            <Button
+              className="new-task-button"
+              leftSection={<IconPlus size={18} />}
+              disabled={isPending}
+              onClick={modal.open}
+            >
               New task
             </Button>
           </Group>
@@ -433,12 +399,7 @@ export function App() {
 
       <AppShell.Main>
         <Box className="workspace">
-          <motion.section
-            className="progress-summary"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-          >
+          <section className="progress-summary">
             <Text className="section-label">Your tasks</Text>
             <Box className="progress-copy" aria-label={`${progress}% complete`}>
               <Text fw={800}>{progress}%</Text>
@@ -446,7 +407,7 @@ export function App() {
                 complete
               </Text>
             </Box>
-          </motion.section>
+          </section>
           <Box
             className="progress-line"
             role="progressbar"
@@ -494,12 +455,12 @@ export function App() {
             />
           </Box>
 
-          {todosQuery.isPending && (
+          {isPending && (
             <Center py={80}>
               <Loader />
             </Center>
           )}
-          {!todosQuery.isPending && (
+          {!isPending && (
             <>
               <DndContext
                 sensors={sensors}
@@ -511,56 +472,48 @@ export function App() {
               >
                 <SortableContext items={todos.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
                   <Stack gap={3} className="todo-list">
-                    <AnimatePresence initial={false} mode="popLayout" onExitComplete={() => setDeletingIds([])}>
-                      {todos.map((todo) => (
-                        <AnimatedTodoItem
-                          key={todo.id}
-                          todo={todo}
-                          disabled={sort !== 'manual'}
-                          animateLayout={deletingIds.length > 0}
-                          deleting={deletingIds.includes(todo.id)}
-                          reducedMotion={Boolean(reducedMotion)}
-                          onToggle={() =>
-                            persist(patchTodo(todosQuery.data ?? [], todo.id, { completed: !todo.completed }))
-                          }
-                          onDelete={() => deleteTodo(todo.id)}
-                        />
-                      ))}
-                    </AnimatePresence>
+                    {todos.map((todo) => (
+                      <AnimatedTodoItem
+                        key={todo.id}
+                        todo={todo}
+                        disabled={sort !== 'manual'}
+                        onToggle={() => persist(patchTodo(todosRef.current, todo.id, { completed: !todo.completed }))}
+                        onDelete={() => persist(todosRef.current.filter(({ id }) => id !== todo.id))}
+                      />
+                    ))}
                   </Stack>
                 </SortableContext>
                 <DragOverlay adjustScale={false} dropAnimation={null}>
                   {activeTodo ? <TodoDragPreview todo={activeTodo} /> : null}
                 </DragOverlay>
               </DndContext>
-              <AnimatePresence initial={false}>
-                {todos.length === 0 && (
-                  <motion.div
-                    key="empty-state"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{
-                      delay: deletingIds.length > 0 && !reducedMotion ? 0.16 : 0,
-                      duration: reducedMotion ? 0.08 : 0.16,
-                    }}
-                  >
-                    <Center py={80}>
-                      <Stack align="center" gap="xs">
-                        <IconCheck size={30} aria-hidden="true" />
-                        <Title order={3}>No tasks here</Title>
-                        <Text c="var(--aurora-muted)">Change the filter or add a task.</Text>
-                      </Stack>
-                    </Center>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {todos.length === 0 && (
+                <div className="empty-state">
+                  <Center py={80}>
+                    <Stack align="center" gap="xs">
+                      <IconCheck size={30} aria-hidden="true" />
+                      <Title order={3}>No tasks here</Title>
+                      <Text c="var(--aurora-muted)">Change the filter or add a task.</Text>
+                    </Stack>
+                  </Center>
+                </div>
+              )}
             </>
           )}
         </Box>
       </AppShell.Main>
       <Modal opened={opened} onClose={modal.close} title="Add a task" centered radius="lg">
-        <TodoForm onSubmit={addTodo} />
+        {opened && (
+          <Suspense
+            fallback={
+              <Center py="lg">
+                <Loader size="sm" />
+              </Center>
+            }
+          >
+            <TodoForm onSubmit={addTodo} />
+          </Suspense>
+        )}
       </Modal>
     </AppShell>
   );

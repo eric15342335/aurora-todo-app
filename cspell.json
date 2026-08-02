@@ -28,9 +28,9 @@
     "oxlintrc",
     "playwright",
     "Playwright",
+    "releaze",
     "stylelint",
     "Tabler",
-    "tanstack",
     "todos",
     "trycloudflare",
     "tsgolint",
@@ -38,7 +38,6 @@
     "Vite",
     "WCAG",
     "wght",
-    "writng",
-    "zustand"
+    "writng"
   ]
 }

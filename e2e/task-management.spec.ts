@@ -170,7 +170,7 @@ test('uses a fade-only deletion when reduced motion is requested', async ({ page
   expect(exitFrame.state).toBe('exiting');
   expect(exitFrame.motion).toBe('fade');
   expect(exitFrame.opacity).toBeLessThan(0.999);
-  expect(exitFrame.transform).toMatch(/^(?:none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  expect(['', 'none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(exitFrame.transform);
   await expect(taskCard(page, 'Try search and filters')).toHaveCount(0);
 });
 

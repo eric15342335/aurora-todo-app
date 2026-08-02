@@ -1,42 +1,59 @@
-import Fuse from 'fuse.js';
-import { z } from 'zod';
-
 export const priorities = ['low', 'medium', 'high'] as const;
 export const filters = ['all', 'active', 'done'] as const;
 export const sorts = ['manual', 'due', 'priority'] as const;
 
-export const todoDraftSchema = z.object({
-  title: z.string().trim().min(2, 'Use at least 2 characters').max(120),
-  notes: z.string().trim().max(500),
-  priority: z.enum(priorities),
-  dueAt: z.iso.date().nullable(),
-  tags: z.string().transform((value) =>
-    value
-      .split(',')
-      .map((tag) => tag.trim().toLowerCase())
-      .filter(Boolean)
-      .slice(0, 5),
-  ),
-});
-
-const todoSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  notes: z.string(),
-  priority: z.enum(priorities),
-  dueAt: z.string().nullable(),
-  tags: z.array(z.string()),
-  completed: z.boolean(),
-  createdAt: z.string(),
-  order: z.number(),
-});
-
-export const todosSchema = z.array(todoSchema);
-export type Todo = z.infer<typeof todoSchema>;
-export type TodoDraftInput = z.input<typeof todoDraftSchema>;
-export type TodoDraft = z.output<typeof todoDraftSchema>;
+type Priority = (typeof priorities)[number];
 export type Filter = (typeof filters)[number];
 export type Sort = (typeof sorts)[number];
+
+export interface Todo {
+  id: string;
+  title: string;
+  notes: string;
+  priority: Priority;
+  dueAt: string | null;
+  tags: string[];
+  completed: boolean;
+  createdAt: string;
+  order: number;
+}
+
+export interface TodoDraft {
+  title: string;
+  notes: string;
+  priority: Priority;
+  dueAt: string | null;
+  tags: string[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isPriority(value: unknown): value is Priority {
+  return typeof value === 'string' && priorities.includes(value as Priority);
+}
+
+function isTodo(value: unknown): value is Todo {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.id === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.notes === 'string' &&
+    isPriority(value.priority) &&
+    (typeof value.dueAt === 'string' || value.dueAt === null) &&
+    Array.isArray(value.tags) &&
+    value.tags.every((tag) => typeof tag === 'string') &&
+    typeof value.completed === 'boolean' &&
+    typeof value.createdAt === 'string' &&
+    typeof value.order === 'number' &&
+    Number.isFinite(value.order)
+  );
+}
+
+export function parseTodos(value: unknown): Todo[] | null {
+  return Array.isArray(value) && value.every((todo) => isTodo(todo)) ? value : null;
+}
 
 export const seedTodos: Todo[] = [
   {
@@ -65,6 +82,53 @@ export const seedTodos: Todo[] = [
 
 const priorityRank = { high: 0, medium: 1, low: 2 } as const;
 
+function normalizeSearch(value: string): string {
+  return value
+    .normalize('NFKD')
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function editDistance(left: string, right: string): number {
+  let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
+    const current = [leftIndex];
+    for (let rightIndex = 1; rightIndex <= right.length; rightIndex += 1) {
+      const substitutionCost = left[leftIndex - 1] === right[rightIndex - 1] ? 0 : 1;
+      current[rightIndex] = Math.min(
+        current[rightIndex - 1] + 1,
+        previous[rightIndex] + 1,
+        previous[rightIndex - 1] + substitutionCost,
+      );
+    }
+    previous = current;
+  }
+  return previous[right.length];
+}
+
+function tokenMatches(queryToken: string, candidateToken: string): boolean {
+  if (!candidateToken) return false;
+  if (candidateToken.includes(queryToken) || queryToken.includes(candidateToken)) return true;
+  const maximumDistance = queryToken.length >= 5 ? 2 : 1;
+  return (
+    Math.abs(queryToken.length - candidateToken.length) <= maximumDistance &&
+    editDistance(queryToken, candidateToken) <= maximumDistance
+  );
+}
+
+function matchesSearch(todo: Todo, query: string): boolean {
+  const normalizedQuery = normalizeSearch(query);
+  if (!normalizedQuery) return true;
+  const normalizedContent = normalizeSearch(`${todo.title} ${todo.notes} ${todo.tags.join(' ')}`);
+  if (normalizedContent.includes(normalizedQuery)) return true;
+
+  const contentTokens = normalizedContent.split(' ');
+  return normalizedQuery
+    .split(' ')
+    .every((queryToken) => contentTokens.some((candidateToken) => tokenMatches(queryToken, candidateToken)));
+}
+
 export function createTodo(draft: TodoDraft, id: string, createdAt: string, order: number): Todo {
   return {
     id,
@@ -85,9 +149,7 @@ export function selectTodos(todos: Todo[], query: string, filter: Filter, sort: 
     return filter === 'done' ? todo.completed : !todo.completed;
   };
   const filtered = todos.filter((todo) => matchesFilter(todo));
-  const searched = query.trim()
-    ? new Fuse(filtered, { keys: ['title', 'notes', 'tags'], threshold: 0.35 }).search(query).map(({ item }) => item)
-    : filtered;
+  const searched = query.trim() ? filtered.filter((todo) => matchesSearch(todo, query)) : filtered;
 
   return searched.toSorted((left, right) => {
     if (sort === 'priority') return priorityRank[left.priority] - priorityRank[right.priority];

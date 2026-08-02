@@ -23,14 +23,18 @@ export default defineConfig({
     }),
   ],
   build: {
+    minify: true,
+    cssMinify: true,
+    sourcemap: false,
     rolldownOptions: {
       output: {
         codeSplitting: {
           groups: [
             { name: 'react', test: /node_modules\/(react|react-dom|scheduler)/ },
-            { name: 'mantine', test: /node_modules\/@mantine/ },
-            { name: 'data', test: /node_modules\/(@tanstack|zustand|localforage|zod)/ },
-            { name: 'interactions', test: /node_modules\/(@dnd-kit|motion|fuse.js)/ },
+            { name: 'forms', test: /node_modules\/(@hookform|react-hook-form)/ },
+            { name: 'validation', test: /node_modules\/zod/ },
+            { name: 'storage', test: /node_modules\/localforage/ },
+            { name: 'interactions', test: /node_modules\/@dnd-kit/ },
           ],
         },
       },
@@ -44,7 +48,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary'],
-      include: ['src/todos.ts', 'src/storage.ts', 'src/ui-store.ts'],
+      include: ['src/todo-draft.ts', 'src/todos.ts', 'src/storage.ts'],
       thresholds: { branches: 90, functions: 100, lines: 95, statements: 95 },
     },
   },

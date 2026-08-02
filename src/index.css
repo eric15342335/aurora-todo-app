@@ -68,6 +68,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1rem 0.65rem;
+  animation: summary-arrive 240ms ease-out both;
 }
 
 .section-label {
@@ -110,19 +111,19 @@ body {
   padding-bottom: 1rem;
 }
 
-.todo-item-motion {
+.todo-item-transition {
   position: relative;
   transform-origin: center right;
 }
 
-.todo-item-motion[data-delete-state='exiting'] {
+.todo-item-transition.deleting {
   pointer-events: none;
+  will-change: transform, opacity;
 }
 
 .sortable-todo {
   position: relative;
   contain: layout paint style;
-  will-change: transform;
 }
 
 .todo-card {
@@ -173,6 +174,42 @@ body {
 
 .drag-handle:active {
   cursor: grabbing;
+}
+
+.brand-mark-enter {
+  animation: brand-arrive 280ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.empty-state {
+  animation: fade-in 160ms ease-out both;
+}
+
+@keyframes brand-arrive {
+  from {
+    opacity: 0;
+    transform: rotate(-10deg) scale(0.92);
+  }
+}
+
+@keyframes summary-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark-enter,
+  .progress-summary,
+  .empty-state {
+    animation: none;
+  }
 }
 
 @media (width <= 48em) {

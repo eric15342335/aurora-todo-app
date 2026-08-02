@@ -1,5 +1,30 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+const monthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+async function selectDueDate(page: Page, dialog: Locator, date: string): Promise<void> {
+  const [month, day, year] = date.split('/').map(Number);
+  const monthName = monthNames[month - 1];
+  if (!monthName || !day || !year) throw new Error(`Unsupported due date: ${date}`);
+
+  const trigger = dialog.getByRole('button', { name: 'Due date', exact: true });
+  await trigger.click();
+  await page.getByRole('button', { name: `${day} ${monthName} ${year}`, exact: true }).click();
+}
+
 interface TaskInput {
   title: string;
   notes?: string;
@@ -26,11 +51,7 @@ export async function createTask(page: Page, input: TaskInput): Promise<Locator>
 
   if (input.notes) await dialog.getByRole('textbox', { name: 'Notes', exact: true }).fill(input.notes);
   if (input.priority) await dialog.getByRole('combobox', { name: 'Priority' }).selectOption(input.priority);
-  if (input.dueDate) {
-    const dueDate = dialog.getByRole('textbox', { name: 'Due date', exact: true });
-    await dueDate.fill(input.dueDate);
-    await dueDate.press('Tab');
-  }
+  if (input.dueDate) await selectDueDate(page, dialog, input.dueDate);
   if (input.tag) {
     const tags = dialog.getByRole('combobox', { name: 'Tags', exact: true });
     await tags.fill(input.tag);

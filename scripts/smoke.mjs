@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const port = 4173;
-const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(port)], {
+const server = spawn('npm', ['run', 'preview:dist', '--', '--host', '127.0.0.1', '--port', String(port)], {
   stdio: 'ignore',
 });
 
