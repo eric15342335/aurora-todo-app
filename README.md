@@ -109,6 +109,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before proposing or implementing a chang
 
 Community resources:
 
+- [Agent guide](AGENTS.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security Policy](SECURITY.md)
 - [Support](SUPPORT.md)

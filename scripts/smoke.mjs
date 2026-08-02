@@ -71,6 +71,7 @@ try {
     'aurora-todo/.github/ISSUE_TEMPLATE/feature_request.yml',
     'aurora-todo/.github/ISSUE_TEMPLATE/question.yml',
     'aurora-todo/.github/pull_request_template.md',
+    'aurora-todo/AGENTS.md',
     'aurora-todo/CODE_OF_CONDUCT.md',
     'aurora-todo/CONTRIBUTING.md',
     'aurora-todo/GOVERNANCE.md',
