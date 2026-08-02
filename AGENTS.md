@@ -217,6 +217,7 @@ Current deletion is deliberately imperative and compositor-friendly:
 - Hide the install action in standalone mode and after `appinstalled`.
 - Offline navigation and app shell behavior must continue to work after one successful online load.
 - Never precache `aurora-todo-source.zip`; it includes Git history and is intentionally downloaded only on demand.
+- Firefox treats an `<a download>` click as a navigation while a service worker controls the page. Keep `/aurora-todo-source.zip` in `navigateFallbackDenylist`; otherwise Workbox saves `index.html` under a `.zip` filename. The controlled-download regression in `e2e/pwa.spec.ts` protects this.
 
 ## Source-archive invariants
 

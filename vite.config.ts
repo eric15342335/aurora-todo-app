@@ -42,7 +42,7 @@ export default defineConfig({
         globIgnores: ['**/aurora-todo-source.zip'],
         clientsClaim: true,
         skipWaiting: true,
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/aurora-todo-source\.zip$/],
       },
     }),
   ],
