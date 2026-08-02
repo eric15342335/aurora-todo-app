@@ -168,23 +168,26 @@ body {
   color: var(--aurora-muted);
 }
 
-[class~='mantine-SegmentedControl-root'] {
-  border: 1px solid var(--aurora-border-strong);
+.aurora-segmented-control {
+  padding: var(--mantine-spacing-xxs);
+  border: 0;
+  outline: 1px solid var(--aurora-border-strong);
+  outline-offset: -1px;
   background: var(--aurora-surface-raised);
 }
 
-[class~='mantine-SegmentedControl-indicator'] {
+.aurora-segmented-control-indicator {
   border: 1px solid var(--aurora-border-strong);
   background: var(--aurora-surface-selected);
   box-shadow: none;
 }
 
-[class~='mantine-SegmentedControl-label'] {
+.aurora-segmented-control-label {
   color: var(--aurora-text);
   font-weight: 650;
 }
 
-[class~='mantine-SegmentedControl-control'] + [class~='mantine-SegmentedControl-control'] {
+.aurora-segmented-control-control + .aurora-segmented-control-control {
   border-color: var(--aurora-border);
 }
 
@@ -423,10 +426,13 @@ body {
   .toolbar,
   .todo-card,
   [class~='mantine-Input-input'],
-  [class~='mantine-SegmentedControl-root'],
   [class~='mantine-Modal-content'],
   [class~='mantine-Popover-dropdown'] {
     border-color: var(--aurora-text);
+  }
+
+  .aurora-segmented-control {
+    outline-color: var(--aurora-text);
   }
 
   .todo-notes,
@@ -442,8 +448,7 @@ body {
   .toolbar,
   .todo-card,
   [class~='mantine-Input-input'],
-  [class~='mantine-SegmentedControl-root'],
-  [class~='mantine-SegmentedControl-indicator'],
+  .aurora-segmented-control-indicator,
   [class~='mantine-Modal-content'],
   [class~='mantine-Popover-dropdown'],
   [class~='mantine-Notification-root'],
@@ -454,6 +459,10 @@ body {
     border-color: CanvasText;
     background: Canvas;
     forced-color-adjust: auto;
+  }
+
+  .aurora-segmented-control {
+    outline-color: CanvasText;
   }
 
   .new-task-button,

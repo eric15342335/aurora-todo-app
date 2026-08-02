@@ -1,4 +1,4 @@
-import { createTheme, type CSSVariablesResolver } from '@mantine/core';
+import { createTheme, SegmentedControl, type CSSVariablesResolver } from '@mantine/core';
 import {
   amber,
   amberDark,
@@ -17,6 +17,17 @@ import {
 export const auroraTheme = createTheme({
   primaryColor: 'orange',
   defaultRadius: 'md',
+  spacing: { xxs: '0.25rem' },
+  components: {
+    SegmentedControl: SegmentedControl.extend({
+      classNames: {
+        root: 'aurora-segmented-control',
+        control: 'aurora-segmented-control-control',
+        label: 'aurora-segmented-control-label',
+        indicator: 'aurora-segmented-control-indicator',
+      },
+    }),
+  },
   autoContrast: true,
   luminanceThreshold: 0.4,
   fontFamily: '"Manrope Variable", sans-serif',

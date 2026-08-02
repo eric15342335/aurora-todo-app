@@ -39,8 +39,17 @@ export default defineConfig({
     },
     {
       name: 'firefox-accessibility',
-      testMatch: '**/accessibility.cross-browser.spec.ts',
+      testMatch: ['**/accessibility.cross-browser.spec.ts', '**/segmented-control.geometry.spec.ts'],
       use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 1000 } },
+    },
+    {
+      name: 'chromium-fractional-scale',
+      testMatch: '**/segmented-control.geometry.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 1000 },
+        launchOptions: { args: ['--force-device-scale-factor=1.25'] },
+      },
     },
   ],
 });
