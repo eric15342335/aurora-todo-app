@@ -1,7 +1,7 @@
 import { MantineProvider } from '@mantine/core';
 import { Notifications, notifications } from '@mantine/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -171,10 +171,12 @@ describe('App', () => {
     renderApp();
     await screen.findByRole('article', { name: 'Plan your next task' });
 
-    const result = await axe.run(document.body, {
-      rules: { 'color-contrast': { enabled: false } },
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
+    const result = await act(() =>
+      axe.run(document.body, {
+        rules: { 'color-contrast': { enabled: false } },
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+      }),
+    );
 
     expect(result.violations).toEqual([]);
   });

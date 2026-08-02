@@ -106,7 +106,17 @@ body {
 }
 
 .todo-list {
+  position: relative;
   padding-bottom: 1rem;
+}
+
+.todo-item-motion {
+  position: relative;
+  transform-origin: center right;
+}
+
+.todo-item-motion[data-delete-state='exiting'] {
+  pointer-events: none;
 }
 
 .sortable-todo {

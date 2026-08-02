@@ -1,8 +1,67 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 import { createTask, openApp, taskCard } from './helpers.js';
 
 test.beforeEach(async ({ page }) => openApp(page));
+
+interface DeletionFrame {
+  motion: string;
+  opacity: number;
+  state: string;
+  transform: string;
+}
+
+async function readDeletionFrame(id: string): Promise<DeletionFrame> {
+  let item: HTMLElement | undefined;
+  for (const element of document.querySelectorAll<HTMLElement>('[data-todo-motion-id]')) {
+    if (element.dataset.todoMotionId === id) item = element;
+  }
+  if (!item) throw new Error(`Could not find deletion wrapper for ${id}`);
+
+  await new Promise<void>((resolveStart, rejectStart) => {
+    const timeout = globalThis.setTimeout(() => {
+      observer.disconnect();
+      rejectStart(new Error(`Deletion animation did not start for ${id}`));
+    }, 1000);
+    const observer = new MutationObserver(() => {
+      if (item.dataset.deleteState !== 'exiting') return;
+      observer.disconnect();
+      globalThis.clearTimeout(timeout);
+      resolveStart();
+    });
+    observer.observe(item, { attributes: true, attributeFilter: ['data-delete-state', 'data-delete-motion'] });
+    if (item.dataset.deleteState === 'exiting') {
+      observer.disconnect();
+      globalThis.clearTimeout(timeout);
+      resolveStart();
+    }
+  });
+
+  const sampleFrame = (remainingFrames: number): Promise<DeletionFrame> =>
+    new Promise((resolveFrame) => {
+      requestAnimationFrame(() => {
+        const style = getComputedStyle(item);
+        const frame = {
+          motion: item.dataset.deleteMotion ?? '',
+          opacity: Number(style.opacity),
+          state: item.dataset.deleteState ?? '',
+          transform: style.transform,
+        };
+        const moved = frame.transform !== 'none' && frame.transform !== 'matrix(1, 0, 0, 1, 0, 0)';
+        if (frame.opacity < 0.999 || moved || remainingFrames <= 1) {
+          resolveFrame(frame);
+          return;
+        }
+        resolveFrame(sampleFrame(remainingFrames - 1));
+      });
+    });
+
+  return sampleFrame(12);
+}
+
+function observeDeletion(page: Page, todoId: string): Promise<DeletionFrame> {
+  return page.evaluate(readDeletionFrame, todoId);
+}
 
 test('renders the stored task list and completion summary', async ({ page }) => {
   await expect(taskCard(page, 'Plan your next task')).toBeVisible();
@@ -74,12 +133,45 @@ test('updates completion, progress, filters, and persisted state', async ({ page
   await expect(page.getByRole('checkbox', { name: 'Complete Plan your next task' })).toBeChecked();
 });
 
-test('deletes a task and keeps it deleted after reload', async ({ page }) => {
-  await page.getByRole('button', { name: 'Delete Try search and filters' }).click();
-  await expect(taskCard(page, 'Try search and filters')).toHaveCount(0);
+test('animates a deleted task, closes the gap, and keeps it deleted after reload', async ({ page }) => {
+  const remainingCard = taskCard(page, 'Try search and filters');
+  const remainingStart = await remainingCard.boundingBox();
+  if (!remainingStart) throw new Error('Could not measure the remaining task before deletion');
+
+  const deletionFrame = observeDeletion(page, 'welcome');
+  await page.getByRole('button', { name: 'Delete Plan your next task' }).click();
+  const exitFrame = await deletionFrame;
+  const moved = exitFrame.transform !== 'none' && exitFrame.transform !== 'matrix(1, 0, 0, 1, 0, 0)';
+
+  expect(exitFrame.state).toBe('exiting');
+  expect(exitFrame.motion).toBe('dismiss');
+  expect(exitFrame.opacity < 0.999 || moved).toBe(true);
+  await expect(taskCard(page, 'Plan your next task')).toHaveCount(0);
+  await expect
+    .poll(async () => {
+      const box = await remainingCard.boundingBox();
+      return box?.y ?? Number.POSITIVE_INFINITY;
+    })
+    .toBeLessThan(remainingStart.y);
+
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(taskCard(page, 'Plan your next task')).toHaveCount(0);
+  await expect(remainingCard).toBeVisible();
+});
+
+test('uses a fade-only deletion when reduced motion is requested', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  const deletionFrame = observeDeletion(page, 'quality');
+  await page.getByRole('button', { name: 'Delete Try search and filters' }).click();
+  const exitFrame = await deletionFrame;
+
+  expect(exitFrame.state).toBe('exiting');
+  expect(exitFrame.motion).toBe('fade');
+  expect(exitFrame.opacity).toBeLessThan(0.999);
+  expect(exitFrame.transform).toMatch(/^(?:none|matrix\(1, 0, 0, 1, 0, 0\))$/);
   await expect(taskCard(page, 'Try search and filters')).toHaveCount(0);
-  await expect(taskCard(page, 'Plan your next task')).toBeVisible();
 });
 
 test('supports fuzzy search and all task filters', async ({ page }) => {

@@ -56,9 +56,10 @@ import {
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { nanoid } from 'nanoid';
-import { memo, startTransition, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { forwardRef, memo, startTransition, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Controller, useForm } from 'react-hook-form';
 
 import { todoRepository } from './storage';
@@ -271,6 +272,49 @@ function TodoCard({ todo, onToggle, onDelete, disabled }: TodoCardProps) {
   );
 }
 
+interface AnimatedTodoItemProps extends TodoCardProps {
+  readonly animateLayout: boolean;
+  readonly deleting: boolean;
+  readonly reducedMotion: boolean;
+}
+
+function getTodoExitAnimation(deleting: boolean, reducedMotion: boolean) {
+  if (!deleting) return { transition: { duration: 0 } };
+  if (reducedMotion) return { opacity: 0, transition: { duration: 0.08, ease: 'easeOut' as const } };
+  return {
+    opacity: 0,
+    scale: 0.985,
+    x: 16,
+    transition: { duration: 0.2, ease: [0.4, 0, 1, 1] as const },
+  };
+}
+
+const AnimatedTodoItem = forwardRef<HTMLDivElement, AnimatedTodoItemProps>(function AnimatedTodoItem(
+  { todo, onToggle, onDelete, disabled, animateLayout, deleting, reducedMotion },
+  ref,
+) {
+  const isPresent = useIsPresent();
+  const isDeleting = !isPresent && deleting;
+  let deleteMotion: 'dismiss' | 'fade' | 'none' = 'none';
+  if (isDeleting) deleteMotion = reducedMotion ? 'fade' : 'dismiss';
+
+  return (
+    <motion.div
+      ref={ref}
+      className="todo-item-motion"
+      data-todo-motion-id={todo.id}
+      data-delete-state={isDeleting ? 'exiting' : 'present'}
+      data-delete-motion={deleteMotion}
+      layout={animateLayout && !reducedMotion ? 'position' : false}
+      animate={{ opacity: 1, scale: 1, x: 0 }}
+      exit={getTodoExitAnimation(deleting, reducedMotion)}
+      transition={{ layout: { duration: 0.2, ease: [0.2, 0, 0, 1] } }}
+    >
+      <TodoCard todo={todo} onToggle={onToggle} onDelete={onDelete} disabled={disabled} />
+    </motion.div>
+  );
+});
+
 function TodoDragPreview({ todo }: { readonly todo: Todo }) {
   return (
     <Box className="todo-card drag-preview" aria-hidden="true">
@@ -293,6 +337,8 @@ export function App() {
   const [opened, modal] = useDisclosure(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [deletingIds, setDeletingIds] = useState<readonly string[]>([]);
+  const reducedMotion = useReducedMotion();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const { query, filter, sort, setQuery, setFilter, setSort } = useUiStore();
   const todosQuery = useQuery({ queryKey, queryFn: () => todoRepository.read() });
@@ -305,6 +351,7 @@ export function App() {
       return { previous };
     },
     onError: (_error, _next, context) => {
+      setDeletingIds([]);
       queryClient.setQueryData(queryKey, context?.previous);
       notifications.show({ color: 'red', title: 'Could not save', message: 'Your previous list was restored.' });
     },
@@ -334,6 +381,13 @@ export function App() {
     persist([...current, todo]);
     modal.close();
     notifications.show({ icon: <IconCheck size={16} />, message: 'Task added.' });
+  };
+  const deleteTodo = (todoId: string) => {
+    flushSync(() => {
+      setDeletingIds((current) => (current.includes(todoId) ? current : [...current, todoId]));
+    });
+    const current = queryClient.getQueryData<Todo[]>(queryKey) ?? [];
+    persist(current.filter(({ id }) => id !== todoId));
   };
   const handleDragStart = ({ active }: DragStartEvent) => setActiveId(String(active.id));
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
@@ -445,43 +499,63 @@ export function App() {
               <Loader />
             </Center>
           )}
-          {!todosQuery.isPending && todos.length > 0 && (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              measuring={{ droppable: { strategy: MeasuringStrategy.BeforeDragging } }}
-              onDragStart={handleDragStart}
-              onDragCancel={() => setActiveId(null)}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext items={todos.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
-                <Stack gap={3} className="todo-list">
-                  {todos.map((todo) => (
-                    <TodoCard
-                      key={todo.id}
-                      todo={todo}
-                      disabled={sort !== 'manual'}
-                      onToggle={() =>
-                        persist(patchTodo(todosQuery.data ?? [], todo.id, { completed: !todo.completed }))
-                      }
-                      onDelete={() => persist((todosQuery.data ?? []).filter(({ id }) => id !== todo.id))}
-                    />
-                  ))}
-                </Stack>
-              </SortableContext>
-              <DragOverlay adjustScale={false} dropAnimation={null}>
-                {activeTodo ? <TodoDragPreview todo={activeTodo} /> : null}
-              </DragOverlay>
-            </DndContext>
-          )}
-          {!todosQuery.isPending && todos.length === 0 && (
-            <Center py={80}>
-              <Stack align="center" gap="xs">
-                <IconCheck size={30} aria-hidden="true" />
-                <Title order={3}>No tasks here</Title>
-                <Text c="var(--aurora-muted)">Change the filter or add a task.</Text>
-              </Stack>
-            </Center>
+          {!todosQuery.isPending && (
+            <>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                measuring={{ droppable: { strategy: MeasuringStrategy.BeforeDragging } }}
+                onDragStart={handleDragStart}
+                onDragCancel={() => setActiveId(null)}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext items={todos.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
+                  <Stack gap={3} className="todo-list">
+                    <AnimatePresence initial={false} mode="popLayout" onExitComplete={() => setDeletingIds([])}>
+                      {todos.map((todo) => (
+                        <AnimatedTodoItem
+                          key={todo.id}
+                          todo={todo}
+                          disabled={sort !== 'manual'}
+                          animateLayout={deletingIds.length > 0}
+                          deleting={deletingIds.includes(todo.id)}
+                          reducedMotion={Boolean(reducedMotion)}
+                          onToggle={() =>
+                            persist(patchTodo(todosQuery.data ?? [], todo.id, { completed: !todo.completed }))
+                          }
+                          onDelete={() => deleteTodo(todo.id)}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </Stack>
+                </SortableContext>
+                <DragOverlay adjustScale={false} dropAnimation={null}>
+                  {activeTodo ? <TodoDragPreview todo={activeTodo} /> : null}
+                </DragOverlay>
+              </DndContext>
+              <AnimatePresence initial={false}>
+                {todos.length === 0 && (
+                  <motion.div
+                    key="empty-state"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{
+                      delay: deletingIds.length > 0 && !reducedMotion ? 0.16 : 0,
+                      duration: reducedMotion ? 0.08 : 0.16,
+                    }}
+                  >
+                    <Center py={80}>
+                      <Stack align="center" gap="xs">
+                        <IconCheck size={30} aria-hidden="true" />
+                        <Title order={3}>No tasks here</Title>
+                        <Text c="var(--aurora-muted)">Change the filter or add a task.</Text>
+                      </Stack>
+                    </Center>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </>
           )}
         </Box>
       </AppShell.Main>
