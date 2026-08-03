@@ -79,7 +79,7 @@ const TodoForm = lazy(() => import('./todo-form'));
 
 const githubProfileUrl = 'https://github.com/eric15342335';
 const openAiReleaseUrl = 'https://openai.com/index/gpt-5-6/';
-const sourceArchivePath = '/aurora-todo-source.zip';
+const sourceArchivePath = `${import.meta.env.BASE_URL}aurora-todo-source.zip`;
 
 function AuroraMark() {
   return (
